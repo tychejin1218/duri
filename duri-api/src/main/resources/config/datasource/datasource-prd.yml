@@ -1,0 +1,35 @@
+# prd. 접속 정보는 저장소에 두지 않고 배포 환경의 환경변수로 넣는다 (없으면 앱이 시작하지 않는다)
+# Main 데이터베이스 설정 (MySQL, Writer/Reader 분리)
+main:
+  datasource:
+    driver-class-name: software.aws.rds.jdbc.mysql.Driver
+    writer-jdbc-url: ${MAIN_DATASOURCE_WRITER_JDBC_URL}
+    reader-jdbc-url: ${MAIN_DATASOURCE_READER_JDBC_URL}
+    username: ${MAIN_DATASOURCE_USERNAME}
+    password: ${MAIN_DATASOURCE_PASSWORD}
+    hikari:
+      poolName: mysqlDbConnectionPool
+      maximum-pool-size: ${MAIN_DATASOURCE_MAXIMUM_POOL_SIZE:10}
+      minimum-idle: ${MAIN_DATASOURCE_MINIMUM_IDLE:3}
+      idle-timeout: 10000
+      max-life-time: 300000
+      connection-test-query: SELECT 1
+  jpa:
+    generate-ddl: false
+    show-sql: false
+    database-platform: org.hibernate.dialect.MySQLDialect
+    properties:
+      hibernate:
+        hbm2ddl.auto: validate
+        show_sql: false
+        format_sql: false
+        use_sql_comments: false
+        jdbc.time_zone: UTC
+
+# Redis 설정
+spring:
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT:6379}
+      timeout: 3000

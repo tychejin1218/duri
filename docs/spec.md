@@ -34,10 +34,10 @@
 
 | 영역 | 선택 |
 | --- | --- |
-| 백엔드 | Java 21, Spring Boot 3.x |
+| 백엔드 | Java 25, Spring Boot 4.1 (사내 spring-react-boilerplate 기준) |
 | 인증 | Spring Security + JWT(Access/Refresh), OAuth2 Client(카카오·애플·구글) |
 | 데이터 접근 | Spring Data JPA + QueryDSL |
-| DB | PostgreSQL 16+ (timestamptz, 부분 유니크 인덱스, jsonb) |
+| DB | MySQL 8.0+ (utf8mb4, Writer/Reader 분리 `LazyConnectionDataSourceProxy`) |
 | 마이그레이션 | Flyway |
 | 캐시/메시징 | Redis (캐시, Refresh Token, Pub/Sub) |
 | 실시간 | Spring WebSocket + STOMP |
@@ -59,19 +59,19 @@ MVP는 Spring Boot 서버 하나(모놀리식). 브라우저는 조회·변경�
 
 ```
 React PWA (duri-web)
-   │ REST /api/v1          │ WebSocket /ws (STOMP)
+   │ REST /api             │ WebSocket /api/ws (STOMP)
    ▼                       ▼
 Spring Boot API (duri-api) ── OAuth 제공자(카카오·애플·구글)
    │ JPA                   │ Pub/Sub · 캐시
    ▼                       ▼
-PostgreSQL               Redis
+MySQL                    Redis
 ```
 
 서버를 여러 대로 늘리면 Redis Pub/Sub이 인스턴스 사이에 실시간 이벤트를 전달한다.
 
 ## 5. 데이터 모델
 
-모든 시각은 UTC로 저장, 일정별 타임존을 따로 둔다.
+모든 시각은 UTC로 저장(`DATETIME(6)`, 엔티티는 `Instant`, JDBC `time_zone=UTC`), 일정별 타임존을 따로 둔다.
 
 | 테이블 | 주요 컬럼 | 비고 |
 | --- | --- | --- |
@@ -86,11 +86,15 @@ PostgreSQL               Redis
 | `date_log` (2차) | id, couple_id, event_id, memo, photo_urls, created_by | |
 | `wish_item` (2차) | id, couple_id, title, place, url, done_at | |
 
-인덱스: `event(couple_id, start_at)`, `event(owner_id, start_at)`, `couple_invite(code)` 유니크, `event_exception(event_id, original_start_at)` 유니크, ACTIVE 커플 보장용 부분 유니크 인덱스(`WHERE status = 'ACTIVE'`, user_a_id / user_b_id 각각).
+인덱스: `event(couple_id, start_at)`, `event(owner_id, start_at)`, `couple_invite(code)` 유니크, `event_exception(event_id, original_start_at)` 유니크.
+
+ACTIVE 커플 보장: MySQL은 부분 유니크 인덱스가 없으므로 생성 컬럼으로 대체한다. `active_user_a_id = IF(status = 'ACTIVE', user_a_id, NULL)`, `active_user_b_id`도 같은 방식으로 두고 각각 UNIQUE 인덱스를 건다 (NULL은 중복 허용). 한 사람이 다른 커플의 반대편 자리에 들어가는 경우는 서비스의 트랜잭션 확인으로 막는다.
+
+`photo_urls` 같은 목록 컬럼은 MySQL `JSON` 타입을 쓴다.
 
 ## 6. API
 
-REST는 `/api/v1`, 실시간은 STOMP 토픽 `/topic/couples/{coupleId}`.
+서버 context-path는 `/api`(포트 9091)이고 아래 경로는 그 뒤에 붙는다. 실시간은 STOMP 엔드포인트 `/api/ws`, 토픽 `/topic/couples/{coupleId}`.
 
 | Method | Path | 설명 |
 | --- | --- | --- |
@@ -119,7 +123,11 @@ WebSocket 메시지:
 
 타입: EVENT_CREATED / UPDATED / DELETED, COMMENT_CREATED, ANNIVERSARY_CHANGED, COUPLE_CONNECTED / DISCONNECTED. 클라이언트는 받으면 TanStack Query 캐시를 invalidate. 상대의 PRIVATE 일정 변경은 보내지 않는다.
 
-에러 응답은 `{ code, message }`로 통일(@RestControllerAdvice).
+응답 형식(@RestControllerAdvice로 통일):
+
+- 성공: `{ "statusCode": "OK", "message": "성공", "data": ... }` (`BaseResponse`)
+- 실패: `{ "statusCode": "COUPLE_NOT_FOUND", "message": "...", "method": "GET", "path": "/api/couples/me", "timestamp": "20261201120000" }` (`ErrorResponse`)
+- `statusCode`는 `ApiStatus` enum 이름이고 FE와의 규약이다. HTTP 상태는 enum에만 정의한다.
 
 ## 7. 핵심 기술 과제
 
@@ -129,7 +137,7 @@ WebSocket 메시지:
 - 후보 조회: `start_at < :to AND (recurrence_until IS NULL OR recurrence_until >= :from)`.
 
 **타임존**
-- DB는 UTC(`timestamptz` / `Instant`), 일정에 작성 타임존(`Asia/Seoul`) 저장.
+- DB는 UTC(`DATETIME(6)` / `Instant`), 일정에 작성 타임존(`Asia/Seoul`) 저장.
 - 반복 계산은 일정 타임존 기준. 종일 일정은 `LocalDate`.
 
 **실시간**
@@ -147,7 +155,7 @@ WebSocket 메시지:
 | PRIVATE | 조회·수정·삭제 | 안 보임 |
 
 - 필터는 반드시 서버에서. BUSY는 DTO에서 제목·장소·메모 제거.
-- 초대 수락 시 두 사람 모두 ACTIVE 커플이 없는지 트랜잭션 안에서 확인(부분 유니크 인덱스로 이중 보장).
+- 초대 수락 시 두 사람 모두 ACTIVE 커플이 없는지 트랜잭션 안에서 확인(생성 컬럼 유니크 인덱스로 이중 보장).
 - 연결 해제 시 공동 데이터 30일 보관 후 삭제, 그 사이 재연결하면 복구.
 - D-day는 사귄 날을 1일로 계산. 100일 단위·주년은 서버에서 생성. 음력 생일은 변환 라이브러리 필요.
 

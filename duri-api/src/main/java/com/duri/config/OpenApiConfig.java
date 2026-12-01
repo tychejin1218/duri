@@ -1,0 +1,43 @@
+package com.duri.config;
+
+import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/**
+ * SpringDoc OpenAPI 설정
+ *
+ * <p>노출 여부는 {@code springdoc.api-docs.enabled}, {@code springdoc.swagger-ui.enabled}로 제어한다.
+ * application.yml 기본값은 꺼짐이고 local/dev/stg 의 {@code environment-{profile}.yml} 에서만 켠다.
+ *
+ * <p>기능 패키지를 추가하면 {@code GroupedOpenApi} 빈을 이 클래스에 추가해 Swagger UI 그룹으로 나눈다.
+ */
+@Configuration
+public class OpenApiConfig {
+
+  private static final String BEARER_AUTH = "bearerAuth";
+
+  /**
+   * OpenAPI 기본 정보 및 JWT Bearer 인증 스키마 설정
+   *
+   * @return OpenAPI 인스턴스
+   */
+  @Bean
+  public OpenAPI openApi() {
+    return new OpenAPI()
+        .info(new Info()
+            .title("Duri API")
+            .version("v1.0.0")
+            .description("커플 캘린더 Duri 백엔드 API"))
+        .components(new Components()
+            .addSecuritySchemes(BEARER_AUTH, new SecurityScheme()
+                .type(SecurityScheme.Type.HTTP)
+                .scheme("bearer")
+                .bearerFormat("JWT")))
+        .addSecurityItem(new SecurityRequirement().addList(BEARER_AUTH));
+  }
+}

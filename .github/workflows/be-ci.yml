@@ -1,0 +1,51 @@
+# BE CI: duri-api 변경 시 정적 분석 + 테스트 (Testcontainers 가 MySQL, Redis 를 띄운다)
+name: BE CI
+
+on:
+  pull_request:
+    paths: ["duri-api/**", ".github/workflows/be-ci.yml"]
+  push:
+    branches: [main]
+    paths: ["duri-api/**", ".github/workflows/be-ci.yml"]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: duri-api
+
+jobs:
+  build:
+    name: Checkstyle / PMD / Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Checkstyle + PMD
+        run: ./gradlew checkstyleMain pmdMain --no-daemon
+
+      - name: Test (JaCoCo)
+        run: ./gradlew test -Pcoverage --no-daemon
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: be-test-reports
+          path: duri-api/build/reports/tests/
+          retention-days: 7

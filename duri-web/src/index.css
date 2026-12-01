@@ -1,0 +1,62 @@
+@import 'tailwindcss';
+
+/*
+ * 디자인 토큰 (docs/design.md). 색·모서리·글자 크기는 여기 정의한 값만 쓴다.
+ * 예: bg-bg, text-ink, text-muted, border-line, bg-subtle, text-me, text-partner, rounded-card, rounded-control
+ */
+@theme {
+  --font-sans: 'Pretendard Variable', Pretendard, system-ui, -apple-system, sans-serif;
+
+  --color-bg: #ffffff;
+  --color-ink: #111111;
+  --color-muted: #6b6b6b;
+  --color-line: #eaeaea;
+  --color-subtle: #f2f2f2;
+  --color-me: #2f5bd3;
+  --color-partner: #d9661f;
+
+  --radius-card: 16px;
+  --radius-control: 12px;
+
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 15px;
+  --text-md: 16px;
+  --text-xl: 22px;
+  --text-2xl: 26px;
+  --text-dday: 64px;
+}
+
+/* shadcn/ui 가 쓰는 시맨틱 변수를 디자인 토큰에 연결한다 */
+@theme inline {
+  --color-background: var(--color-bg);
+  --color-foreground: var(--color-ink);
+  --color-primary: var(--color-ink);
+  --color-primary-foreground: var(--color-bg);
+  --color-secondary: var(--color-subtle);
+  --color-secondary-foreground: var(--color-ink);
+  --color-muted-foreground: var(--color-muted);
+  --color-accent: var(--color-subtle);
+  --color-accent-foreground: var(--color-ink);
+  --color-border: var(--color-line);
+  --color-input: var(--color-line);
+  --color-ring: var(--color-ink);
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html,
+  body {
+    @apply bg-bg text-base text-ink antialiased;
+    margin: 0;
+    min-height: 100dvh;
+  }
+
+  * {
+    @apply border-line;
+  }
+}
