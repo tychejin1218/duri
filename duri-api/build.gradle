@@ -113,6 +113,15 @@ tasks.withType(Test).configureEach {
     }
 }
 
+// ~/.duri/truststore.jks 가 있으면 bootRun 에서 그 신뢰 저장소를 쓴다 (없으면 영향 없음)
+tasks.named('bootRun') {
+    def trustStore = file("${System.getProperty('user.home')}/.duri/truststore.jks")
+    if (trustStore.exists()) {
+        systemProperty 'javax.net.ssl.trustStore', trustStore.absolutePath
+        systemProperty 'javax.net.ssl.trustStorePassword', 'changeit'
+    }
+}
+
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.compilerArgs += ['-Xlint:unchecked', '-Xlint:deprecation', '-parameters']
