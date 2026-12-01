@@ -1,0 +1,20 @@
+# OS / IDE
+.DS_Store
+.idea/
+*.iml
+.vscode/
+
+# env
+.env
+.env.local
+
+# backend (Gradle)
+duri-api/.gradle/
+duri-api/build/
+duri-api/out/
+
+# frontend
+duri-web/node_modules/
+duri-web/dist/
+duri-web/dev-dist/
+*.log

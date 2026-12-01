@@ -1,0 +1,167 @@
+# Duri (두리) — 커플 캘린더 서비스 기획서
+
+> 원본: Claude Docs "커플 캘린더 서비스 개발 기획서" (2026-12-01 기준). 이 파일이 개발 기준 문서다. 변경 시 이 파일을 먼저 고친다.
+
+## 1. 개요
+
+연인 두 사람이 일정·기념일을 함께 관리하는 커플 전용 캘린더. TimeTree의 공유 캘린더에 커플 앱의 D-day·기념일을 더한 형태이며, 사용은 주로 휴대폰에서 일어나므로 MVP부터 **모바일 우선 PWA**로 만든다. 차별점은 "일정 공유"다.
+
+- 프로젝트명: **Duri (두리)** — "둘이"
+- 패키지: `com.duri`
+- 레포: 모노레포 `duri/` (`duri-api/`, `duri-web/`)
+
+## 2. 핵심 기능
+
+멤버는 항상 두 명이므로 역할·권한 체계는 없다. 대신 내 일정을 상대에게 어디까지 보여줄지(공개 범위)를 둔다.
+
+| 구분 | 기능 | 설명 |
+| --- | --- | --- |
+| MVP | 회원/인증 | 카카오·애플·구글 소셜 로그인, JWT 인증 |
+| MVP | 커플 연결 | 초대 코드·링크로 1:1 연결, 사귄 날 입력, 연결 해제(유예 기간 후 공유 데이터 삭제) |
+| MVP | 우리 일정 / 내 일정 | 둘이 함께 편집하는 공동 일정 + 각자의 개인 일정을 한 화면에, 색으로 구분 |
+| MVP | 공개 범위 | 내 일정을 상대에게 전체 공개 / "바쁨"만 표시 / 비공개 |
+| MVP | 일정 CRUD + 반복 | 종일/시간 일정, 장소·메모, 매주·매월 반복, 월·주·일 뷰 |
+| MVP | 기념일·D-day | 사귄 날 기준 100일 단위·주년 자동 계산, 서로의 생일, 직접 추가, 홈 D-day |
+| MVP | 일정 댓글 + 실시간 | 일정별 댓글, 상대 변경이 새로고침 없이 반영 |
+| 2차 | 알림 | 기념일·일정 리마인더, "상대가 일정을 추가했어요" (웹 푸시) |
+| 2차 | 데이트 기록 | 지난 일정에 사진·한줄 후기 → 추억 타임라인 |
+| 2차 | 위시리스트 | 가고 싶은 곳을 모아두고 일정으로 전환 |
+| 2차 | 메모/할 일 | 함께 체크하는 체크리스트 |
+| 3차 | 외부 연동 | 구글 캘린더 가져오기, 공휴일 표시 |
+| 3차 | 네이티브 앱 | React Native, 홈 화면 D-day 위젯 |
+
+## 3. 기술 스택
+
+| 영역 | 선택 |
+| --- | --- |
+| 백엔드 | Java 21, Spring Boot 3.x |
+| 인증 | Spring Security + JWT(Access/Refresh), OAuth2 Client(카카오·애플·구글) |
+| 데이터 접근 | Spring Data JPA + QueryDSL |
+| DB | PostgreSQL 16+ (timestamptz, 부분 유니크 인덱스, jsonb) |
+| 마이그레이션 | Flyway |
+| 캐시/메시징 | Redis (캐시, Refresh Token, Pub/Sub) |
+| 실시간 | Spring WebSocket + STOMP |
+| 반복 규칙 | RFC 5545 RRULE + ical4j(또는 lib-recur) |
+| API 문서 | springdoc-openapi (Swagger UI) |
+| 테스트 | JUnit 5, Mockito, Testcontainers |
+| 프론트 | React 18+, TypeScript, Vite + PWA(vite-plugin-pwa) |
+| UI | Tailwind CSS + shadcn/ui, lucide-react, Pretendard |
+| 서버 상태 | TanStack Query |
+| 클라이언트 상태 | Zustand |
+| 캘린더 UI | FullCalendar (React) 또는 직접 구현 |
+| 날짜 | date-fns / dayjs + 타임존 |
+| WebSocket | @stomp/stompjs |
+| 인프라 | Docker Compose(로컬), GitHub Actions, AWS 또는 NCP |
+
+## 4. 아키텍처
+
+MVP는 Spring Boot 서버 하나(모놀리식). 브라우저는 조회·변경을 REST로, 상대방의 변경 알림을 WebSocket으로 받는다.
+
+```
+React PWA (duri-web)
+   │ REST /api/v1          │ WebSocket /ws (STOMP)
+   ▼                       ▼
+Spring Boot API (duri-api) ── OAuth 제공자(카카오·애플·구글)
+   │ JPA                   │ Pub/Sub · 캐시
+   ▼                       ▼
+PostgreSQL               Redis
+```
+
+서버를 여러 대로 늘리면 Redis Pub/Sub이 인스턴스 사이에 실시간 이벤트를 전달한다.
+
+## 5. 데이터 모델
+
+모든 시각은 UTC로 저장, 일정별 타임존을 따로 둔다.
+
+| 테이블 | 주요 컬럼 | 비고 |
+| --- | --- | --- |
+| `users` | id, email, nickname, profile_image_url, birthday, provider, provider_id, timezone, color, created_at | 생일은 기념일로 자동 표시 |
+| `couple` | id, user_a_id, user_b_id, started_on, status(ACTIVE/DISCONNECTED), connected_at, disconnected_at | 한 사람은 ACTIVE 커플 1개만 |
+| `couple_invite` | id, inviter_id, code, expires_at, used_at | 6자리 코드, 24시간 만료 |
+| `event` | id, owner_id, couple_id, visibility(SHARED/PUBLIC/BUSY/PRIVATE), title, description, location, start_at, end_at, all_day, timezone, rrule, recurrence_until, version, deleted_at | SHARED = 공동 일정 |
+| `event_exception` | id, event_id, original_start_at, is_cancelled, title, start_at, end_at, ... | 반복 중 특정 회차만 수정·삭제 |
+| `event_comment` | id, event_id, user_id, content, created_at, deleted_at | |
+| `anniversary` | id, couple_id, title, date, type(AUTO/BIRTHDAY/CUSTOM), repeat_yearly, is_lunar | AUTO는 저장 없이 계산 가능 |
+| `reminder` (2차) | id, target_type, target_id, user_id, minutes_before | |
+| `date_log` (2차) | id, couple_id, event_id, memo, photo_urls, created_by | |
+| `wish_item` (2차) | id, couple_id, title, place, url, done_at | |
+
+인덱스: `event(couple_id, start_at)`, `event(owner_id, start_at)`, `couple_invite(code)` 유니크, `event_exception(event_id, original_start_at)` 유니크, ACTIVE 커플 보장용 부분 유니크 인덱스(`WHERE status = 'ACTIVE'`, user_a_id / user_b_id 각각).
+
+## 6. API
+
+REST는 `/api/v1`, 실시간은 STOMP 토픽 `/topic/couples/{coupleId}`.
+
+| Method | Path | 설명 |
+| --- | --- | --- |
+| POST | /auth/refresh, /auth/logout | 토큰 갱신·로그아웃 |
+| GET | /oauth2/authorization/{provider} | 소셜 로그인 시작 |
+| GET / PATCH | /users/me | 내 정보, 생일·색상·타임존 |
+| POST | /couples/invites | 초대 코드 발급 |
+| POST | /couples/invites/{code}/accept | 초대 수락 → 커플 연결 |
+| GET / PATCH | /couples/me | 커플 정보(상대, 사귄 날, D-day) / 사귄 날 수정 |
+| DELETE | /couples/me | 연결 해제 |
+| GET | /events?from=&to= | 기간 내 일정(반복 펼침, 공개 범위 적용) |
+| POST | /events | 일정 생성 |
+| GET | /events/{id} | 일정 상세 |
+| PATCH | /events/{id}?scope=THIS\|FOLLOWING\|ALL&occurrence= | 수정 |
+| DELETE | /events/{id}?scope=&occurrence= | 삭제 |
+| GET / POST | /events/{id}/comments | 댓글 목록 / 작성 |
+| PATCH / DELETE | /comments/{id} | 댓글 수정 / 삭제 |
+| GET | /anniversaries?from=&to= | 기간 내 기념일(자동 + 생일 + 직접) |
+| POST / PATCH / DELETE | /anniversaries, /anniversaries/{id} | 기념일 CRUD |
+
+WebSocket 메시지:
+
+```json
+{ "type": "EVENT_UPDATED", "coupleId": 12, "eventId": 345, "actorId": 7, "version": 4 }
+```
+
+타입: EVENT_CREATED / UPDATED / DELETED, COMMENT_CREATED, ANNIVERSARY_CHANGED, COUPLE_CONNECTED / DISCONNECTED. 클라이언트는 받으면 TanStack Query 캐시를 invalidate. 상대의 PRIVATE 일정 변경은 보내지 않는다.
+
+에러 응답은 `{ code, message }`로 통일(@RestControllerAdvice).
+
+## 7. 핵심 기술 과제
+
+**반복 일정**
+- 회차를 미리 저장하지 않는다. `event.rrule`에 규칙만 저장하고, 조회 기간 안의 회차만 서버에서 계산.
+- "이 일정만" → `event_exception`에 기록. "이후 전체" → 기존 UNTIL을 자르고 새 event 생성.
+- 후보 조회: `start_at < :to AND (recurrence_until IS NULL OR recurrence_until >= :from)`.
+
+**타임존**
+- DB는 UTC(`timestamptz` / `Instant`), 일정에 작성 타임존(`Asia/Seoul`) 저장.
+- 반복 계산은 일정 타임존 기준. 종일 일정은 `LocalDate`.
+
+**실시간**
+- `@TransactionalEventListener(AFTER_COMMIT)` 후 STOMP 전송.
+- 구독 시 `ChannelInterceptor`에서 JWT 검증 + 커플 구성원 확인.
+- 동시 수정은 `@Version` 낙관적 락, 충돌 시 409.
+
+**공개 범위**
+
+| visibility | 나 | 상대 |
+| --- | --- | --- |
+| SHARED | 조회·수정·삭제 | 조회·수정·삭제 |
+| PUBLIC | 조회·수정·삭제 | 조회·댓글 |
+| BUSY | 조회·수정·삭제 | 시간만 "바쁨" |
+| PRIVATE | 조회·수정·삭제 | 안 보임 |
+
+- 필터는 반드시 서버에서. BUSY는 DTO에서 제목·장소·메모 제거.
+- 초대 수락 시 두 사람 모두 ACTIVE 커플이 없는지 트랜잭션 안에서 확인(부분 유니크 인덱스로 이중 보장).
+- 연결 해제 시 공동 데이터 30일 보관 후 삭제, 그 사이 재연결하면 복구.
+- D-day는 사귄 날을 1일로 계산. 100일 단위·주년은 서버에서 생성. 음력 생일은 변환 라이브러리 필요.
+
+**알림 (2차)**
+- `@Scheduled` + ShedLock, 또는 Redis Sorted Set 대기열. 채널은 웹 푸시·이메일.
+
+## 8. 로드맵 (1인 기준 약 9주)
+
+| 단계 | 기간 | 내용 |
+| --- | --- | --- |
+| 0. 준비 | 1주 | 레포·CI, Docker Compose, ERD·API 확정 |
+| 1. 인증·커플 | 2주 | 소셜 로그인·JWT, 커플 연결 코드 |
+| 2. 일정 | 3주 | 일정·공개 범위, 기념일·D-day, 반복 일정·예외 |
+| 3. 협업 | 2주 | 일정 댓글, WebSocket 실시간, 동시 수정 충돌 |
+| 4. 배포 | 1주 | 배포, 모니터링·로그, 베타 테스트 |
+
+각 단계는 백엔드 API → 테스트 → 프론트 화면 순서로 끝까지 완성하고 넘어간다.
