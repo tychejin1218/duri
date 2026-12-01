@@ -113,6 +113,17 @@ tasks.withType(Test).configureEach {
     }
 }
 
+// 사내망 SSL 검사 환경: ~/.duri/truststore.jks 가 있으면 bootRun 에서 그 신뢰 저장소를 쓴다.
+// 회사 보안 장비가 HTTPS 인증서를 바꿔 내려주면 Java 가 카카오 토큰 API 를 믿지 못해 소셜 로그인이 실패한다.
+// 파일이 없는 PC(집, CI)에서는 아무 영향이 없다. 만드는 방법은 README "사내망 SSL 검사 환경"
+tasks.named('bootRun') {
+    def trustStore = file("${System.getProperty('user.home')}/.duri/truststore.jks")
+    if (trustStore.exists()) {
+        systemProperty 'javax.net.ssl.trustStore', trustStore.absolutePath
+        systemProperty 'javax.net.ssl.trustStorePassword', 'changeit'
+    }
+}
+
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.compilerArgs += ['-Xlint:unchecked', '-Xlint:deprecation', '-parameters']

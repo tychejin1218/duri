@@ -76,6 +76,30 @@ npm run dev
 
 제공자는 사설 IP(`http://172.x.x.x`) 리디렉션을 받지 않으므로 휴대폰에서 실제 소셜 로그인을 시험하려면 HTTPS 터널 주소를 등록하고 `OAUTH2_REDIRECT_BASE_URL`, `FRONTEND_URL` 을 그 주소로 바꾼다. 휴대폰 화면 확인은 개발 계정으로 하면 된다.
 
+### 사내망 SSL 검사 환경
+
+회사 네트워크가 HTTPS 를 검사하면 서버가 카카오 토큰 API 를 부를 때 `PKIX path building failed` 로 소셜 로그인이 실패한다.
+아래처럼 발급자를 확인해 공인 인증기관이 아니라 회사 이름이 나오면 이 환경이다.
+
+```bash
+echo | openssl s_client -connect kauth.kakao.com:443 -servername kauth.kakao.com 2>/dev/null | grep -m1 'i:'
+```
+
+회사 인증서를 넣은 Java 신뢰 저장소를 홈 폴더에 한 번 만든다 (저장소 밖이라 git 에 올라가지 않는다).
+
+```bash
+mkdir -p ~/.duri
+echo | openssl s_client -connect kauth.kakao.com:443 -servername kauth.kakao.com -showcerts 2>/dev/null \
+  | awk '/BEGIN CERT/{c=""} {c=c $0 "\n"} /END CERT/{last=c} END{printf "%s", last}' > ~/.duri/corp-ca.pem
+cp "$JAVA_HOME/lib/security/cacerts" ~/.duri/truststore.jks && chmod 600 ~/.duri/truststore.jks
+keytool -importcert -noprompt -alias corp-ssl -file ~/.duri/corp-ca.pem -keystore ~/.duri/truststore.jks -storepass changeit
+```
+
+- `./gradlew bootRun` 은 `~/.duri/truststore.jks` 가 있으면 자동으로 쓴다 (`duri-api/build.gradle`). 없는 PC 에서는 아무 영향이 없다
+- IntelliJ 에서 `DuriApplication` 을 직접 실행하면 VM options 에 `-Djavax.net.ssl.trustStore=/Users/<사용자>/.duri/truststore.jks -Djavax.net.ssl.trustStorePassword=changeit` 를 넣는다 (`~` 는 쓸 수 없다)
+- JDK 를 올리면 공인 인증서 목록도 바뀌므로 위 명령으로 다시 만든다
+- 회사 인증서 파일은 저장소에 커밋하지 않는다
+
 ## 휴대폰에서 확인하기
 
 1. 맥과 휴대폰을 같은 Wi-Fi에 연결한다.
