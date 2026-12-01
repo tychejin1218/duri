@@ -98,8 +98,9 @@ ACTIVE 커플 보장: MySQL은 부분 유니크 인덱스가 없으므로 생성
 
 | Method | Path | 설명 |
 | --- | --- | --- |
-| POST | /auth/refresh, /auth/logout | 토큰 갱신·로그아웃 |
-| GET | /oauth2/authorization/{provider} | 소셜 로그인 시작 |
+| GET | /oauth2/authorization/{provider} | 소셜 로그인 시작 (kakao, google. apple 은 추후) |
+| POST | /auth/refresh, /auth/logout | 토큰 갱신·로그아웃 (리프레시 토큰은 httpOnly 쿠키) |
+| POST | /auth/dev-login | 개발 계정 A/B 로그인 (local 프로파일 전용) |
 | GET / PATCH | /users/me | 내 정보, 생일·색상·타임존 |
 | POST | /couples/invites | 초대 코드 발급 |
 | POST | /couples/invites/{code}/accept | 초대 수락 → 커플 연결 |
@@ -122,6 +123,13 @@ WebSocket 메시지:
 ```
 
 타입: EVENT_CREATED / UPDATED / DELETED, COMMENT_CREATED, ANNIVERSARY_CHANGED, COUPLE_CONNECTED / DISCONNECTED. 클라이언트는 받으면 TanStack Query 캐시를 invalidate. 상대의 PRIVATE 일정 변경은 보내지 않는다.
+
+인증:
+
+- 소셜 로그인이 끝나면 서버가 리프레시 토큰을 httpOnly 쿠키(`Path=/api/auth`, `SameSite=Lax`)로 내려주고 FE `/auth/callback`으로 리다이렉트한다. FE는 `POST /auth/refresh`로 액세스 토큰을 받는다.
+- 액세스 토큰은 FE 메모리에만 두고 `Authorization: Bearer`로 보낸다. 유효 기간 30분, 리프레시는 미활동 30일·절대 90일.
+- 리프레시 토큰은 갱신할 때마다 교체(Rotation)하고, 이미 쓴 토큰이 다시 오면 그 사용자의 세션을 모두 끊는다.
+- OAuth 인가 요청(state)은 서버 세션 대신 Redis에 5분간 저장한다.
 
 응답 형식(@RestControllerAdvice로 통일):
 

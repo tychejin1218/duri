@@ -2,6 +2,16 @@
 cors:
   allowed-origins: ${CORS_ALLOWED_ORIGINS}
 
+# JWT 서명 키 (256비트 이상)
+jwt:
+  secret: ${JWT_SECRET}
+
+# 인증 설정 (HTTPS 이므로 쿠키에 Secure)
+duri:
+  auth:
+    frontend-url: ${FRONTEND_URL}
+    cookie-secure: true
+
 # SpringDoc 설정
 springdoc:
   api-docs:

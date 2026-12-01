@@ -3,6 +3,16 @@
 cors:
   allowed-origins: "http://localhost:5173,http://127.0.0.1:5173,http://192.168.*.*:5173,http://10.*.*.*:5173,http://172.*.*.*:5173"
 
+# JWT 서명 키 (로컬 전용 값. 다른 환경은 JWT_SECRET 환경변수)
+jwt:
+  secret: local-duri-jwt-secret-key-must-be-at-least-256-bits-long
+
+# 인증 설정. 소셜 로그인이 끝나면 frontend-url 의 /auth/callback 으로 돌아간다
+duri:
+  auth:
+    frontend-url: ${FRONTEND_URL:http://localhost:5173}
+    cookie-secure: false
+
 # SpringDoc 설정
 springdoc:
   api-docs:

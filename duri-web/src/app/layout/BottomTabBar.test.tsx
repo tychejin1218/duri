@@ -1,12 +1,12 @@
-import { render, screen } from '@testing-library/react';
-import { createMemoryRouter, RouterProvider } from 'react-router-dom';
-import { routes } from '@/app/router/router';
-
-const renderAt = (path: string) => render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />);
+import { screen } from '@testing-library/react';
+import { useAuthStore } from '@/app/stores/useAuthStore';
+import { renderRoute } from '@/test/renderWithProviders';
 
 describe('BottomTabBar', () => {
+  beforeEach(() => useAuthStore.getState().setAccessToken('token'));
+
   it('탭 4개(홈, 캘린더, 기념일, 마이)를 보여준다', () => {
-    renderAt('/');
+    renderRoute('/');
     const nav = screen.getByRole('navigation', { name: '주 메뉴' });
     expect(nav).toHaveTextContent('홈');
     expect(nav).toHaveTextContent('캘린더');
@@ -15,7 +15,7 @@ describe('BottomTabBar', () => {
   });
 
   it('현재 경로의 탭을 활성화한다', () => {
-    renderAt('/calendar');
+    renderRoute('/calendar');
     expect(screen.getByRole('link', { name: '캘린더' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: '홈' })).not.toHaveAttribute('aria-current');
   });
