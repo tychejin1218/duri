@@ -53,6 +53,29 @@ npm run dev
 프론트는 API를 상대 경로(`/api`)로 호출하고, Vite 개발 서버가 `/api`(REST와 WebSocket `/api/ws`)를 백엔드(`localhost:9091`)로 프록시한다.
 그래서 CORS 설정 없이 같은 오리진으로 동작한다.
 
+## 로그인
+
+- 로컬에서는 로그인 화면의 **개발 계정 A / B** 버튼으로 소셜 로그인 없이 들어갈 수 있다 (local 프로파일 전용 `POST /api/auth/dev-login`). 휴대폰 확인과 커플 기능처럼 계정 두 개가 필요할 때 쓴다.
+- 리프레시 토큰은 httpOnly 쿠키(`Path=/api/auth`), 액세스 토큰은 FE 메모리에만 둔다. 흐름은 `docs/spec.md` "인증".
+
+### 소셜 로그인 설정 (카카오, 구글)
+
+키를 루트 `.env`(git 제외)에 넣으면 `duri-api`가 읽는다. 키가 없으면 해당 버튼은 제공자 화면에서 오류가 난다.
+
+**카카오** ([Kakao Developers](https://developers.kakao.com) → 내 애플리케이션)
+1. 앱 추가 → 앱 키의 **REST API 키**가 `KAKAO_CLIENT_ID`
+2. 카카오 로그인 활성화, Redirect URI 에 `http://localhost:5173/api/login/oauth2/code/kakao` 등록
+3. 동의항목: 닉네임, 프로필 사진 (이메일은 비즈 앱 전환 후 선택)
+4. 보안 → Client Secret 을 사용하면 그 값이 `KAKAO_CLIENT_SECRET`
+
+**구글** ([Google Cloud Console](https://console.cloud.google.com) → API 및 서비스 → 사용자 인증 정보)
+1. OAuth 동의 화면 구성 (외부, 테스트 사용자에 내 계정 추가)
+2. OAuth 클라이언트 ID 만들기 → 웹 애플리케이션
+3. 승인된 리디렉션 URI 에 `http://localhost:5173/api/login/oauth2/code/google`
+4. 클라이언트 ID·보안 비밀이 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
+
+제공자는 사설 IP(`http://172.x.x.x`) 리디렉션을 받지 않으므로 휴대폰에서 실제 소셜 로그인을 시험하려면 HTTPS 터널 주소를 등록하고 `OAUTH2_REDIRECT_BASE_URL`, `FRONTEND_URL` 을 그 주소로 바꾼다. 휴대폰 화면 확인은 개발 계정으로 하면 된다.
+
 ## 휴대폰에서 확인하기
 
 1. 맥과 휴대폰을 같은 Wi-Fi에 연결한다.

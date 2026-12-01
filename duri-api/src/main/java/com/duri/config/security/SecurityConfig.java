@@ -1,5 +1,11 @@
 package com.duri.config.security;
 
+import com.duri.common.component.RedisComponent;
+import com.duri.config.jwt.JwtTokenProvider;
+import com.duri.config.security.oauth.NoOpOauthAuthorizedClientRepository;
+import com.duri.config.security.oauth.OauthLoginFailureHandler;
+import com.duri.config.security.oauth.OauthLoginSuccessHandler;
+import com.duri.config.security.oauth.RedisOauthAuthorizationRequestRepository;
 import com.duri.config.web.TraceIdFilter;
 import java.util.Arrays;
 import java.util.List;
@@ -13,6 +19,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -20,8 +27,13 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 /**
  * Spring Security 설정
  *
- * <p>JWT 기반 무상태 인증을 전제로 한다. JWT 필터와 소셜 로그인(OAuth2)은 인증 기능을 만들 때 이 체인에 붙인다.
- * 경로는 context-path({@code /api}) 뒤의 경로다.
+ * <p>JWT 기반 무상태 인증. 소셜 로그인(oauth2Login)은 인가 요청을 Redis 에 두고, 성공하면
+ * {@link OauthLoginSuccessHandler} 가 우리 JWT 를 발급한다. 경로는 context-path({@code /api}) 뒤의 경로다.
+ *
+ * <ul>
+ *   <li>로그인 시작: {@code GET /oauth2/authorization/{kakao|google}}
+ *   <li>제공자 콜백: {@code GET /login/oauth2/code/{kakao|google}}
+ * </ul>
  */
 @Configuration
 @EnableWebSecurity
@@ -32,10 +44,13 @@ public class SecurityConfig {
   private static final List<String> PERMIT_ALL_PATTERN_LIST = List.of(
       "/",
       "/health",
+      "/error",
       "/api-docs/**",
       "/swagger-ui/**",
       "/swagger-ui.html",
-      "/auth/**",
+      "/auth/refresh",
+      "/auth/logout",
+      "/auth/dev-login",
       "/oauth2/**",
       "/login/oauth2/**",
       "/ws/**",
@@ -46,8 +61,13 @@ public class SecurityConfig {
   @Value("${cors.allowed-origins}")
   private String corsAllowedOrigins;
 
+  private final JwtTokenProvider jwtTokenProvider;
+  private final RedisComponent redisComponent;
   private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
   private final JwtAccessDeniedHandler jwtAccessDeniedHandler;
+  private final RedisOauthAuthorizationRequestRepository authorizationRequestRepository;
+  private final OauthLoginSuccessHandler oauthLoginSuccessHandler;
+  private final OauthLoginFailureHandler oauthLoginFailureHandler;
 
   /**
    * Security 필터 체인 구성
@@ -72,7 +92,16 @@ public class SecurityConfig {
         .authorizeHttpRequests(auth -> {
           PERMIT_ALL_PATTERN_LIST.forEach(pattern -> auth.requestMatchers(pattern).permitAll());
           auth.anyRequest().authenticated();
-        });
+        })
+        .oauth2Login(oauth2 -> oauth2
+            .authorizationEndpoint(endpoint ->
+                endpoint.authorizationRequestRepository(authorizationRequestRepository))
+            .authorizedClientRepository(new NoOpOauthAuthorizedClientRepository())
+            .successHandler(oauthLoginSuccessHandler)
+            .failureHandler(oauthLoginFailureHandler))
+        .addFilterBefore(
+            new JwtAuthenticationFilter(jwtTokenProvider, redisComponent),
+            UsernamePasswordAuthenticationFilter.class);
 
     return http.build();
   }

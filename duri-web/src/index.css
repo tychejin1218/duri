@@ -15,6 +15,10 @@
   --color-me: #2f5bd3;
   --color-partner: #d9661f;
 
+  /* 카카오 로그인 버튼 전용 (카카오 가이드 필수색, docs/design.md) */
+  --color-kakao: #fee500;
+  --color-kakao-ink: #191919;
+
   --radius-card: 16px;
   --radius-control: 12px;
 
