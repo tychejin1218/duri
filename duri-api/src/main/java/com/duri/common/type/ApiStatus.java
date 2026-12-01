@@ -1,0 +1,66 @@
+package com.duri.common.type;
+
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+
+/**
+ * API 응답 상태 코드 및 메시지 정의
+ *
+ * <p>응답 본문의 {@code statusCode} 에는 enum 이름이 그대로 들어간다 ({@link #getCode()}).
+ * <b>enum 이름은 FE 와 맺은 API 규약이다.</b> 이름을 바꾸면 FE({@code duri-web/src/shared/constants/apiStatus.ts})도
+ * 함께 바꾼다.
+ *
+ * <p>명명 규칙:
+ * <ul>
+ *   <li>성공은 {@code OK} 하나뿐이다.
+ *   <li>도메인 접두 — {@code AUTH_*}, {@code USER_*}, {@code COUPLE_*}, {@code EVENT_*},
+ *       {@code COMMENT_*}, {@code ANNIVERSARY_*}.
+ *   <li>공통 접두 — 도메인과 무관한 사유는 {@code VALIDATION_*}, {@code PERMISSION_*},
+ *       {@code RESOURCE_*}, {@code SYSTEM_*}.
+ *   <li>접미 — {@code *_NOT_FOUND}, {@code *_INVALID}, {@code *_DUPLICATED}, {@code *_FORBIDDEN},
+ *       {@code *_EXPIRED}, {@code *_CONFLICT}, {@code *_FAILED}.
+ *   <li>코드 하나는 항상 같은 HTTP 상태로 나간다. 예외를 던지는 곳에서는 HTTP 상태를 지정하지 않는다.
+ * </ul>
+ */
+@Getter
+@RequiredArgsConstructor
+public enum ApiStatus {
+
+  // 성공
+  OK(HttpStatus.OK, "성공"),
+
+  // 공통 (도메인 무관)
+  SYSTEM_CUSTOM_EXCEPTION(HttpStatus.BAD_REQUEST, "오류가 발생했습니다. 확인 후 다시 시도해주세요."),
+  VALIDATION_INVALID_REQUEST(HttpStatus.BAD_REQUEST, "유효하지 않은 요청입니다."),
+  PERMISSION_FORBIDDEN(HttpStatus.FORBIDDEN, "허용되지 않은 요청입니다."),
+  RESOURCE_DUPLICATED(HttpStatus.CONFLICT, "중복된 요청입니다."),
+  RESOURCE_NOT_FOUND(HttpStatus.NOT_FOUND, "존재하지 않는 정보입니다."),
+  RESOURCE_CONFLICT(HttpStatus.CONFLICT, "다른 사람이 먼저 수정했습니다. 새로고침 후 다시 시도해주세요."),
+
+  // 인증
+  AUTH_UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "인증 정보가 유효하지 않습니다. 다시 로그인해주세요."),
+
+  // 시스템 (ExceptionAdvice 가 프레임워크 예외를 자동 매핑)
+  SYSTEM_INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "내부 오류가 발생했습니다."),
+  VALIDATION_METHOD_ARGUMENT_INVALID(HttpStatus.BAD_REQUEST, "파라미터가 유효하지 않습니다."),
+  VALIDATION_PARAMETER_MISSING(HttpStatus.BAD_REQUEST, "필수 파라미터가 누락되었습니다."),
+  VALIDATION_CONSTRAINT_VIOLATED(HttpStatus.BAD_REQUEST, "파라미터 유효성 검사에 실패했습니다."),
+  VALIDATION_PARAMETER_TYPE_MISMATCH(HttpStatus.BAD_REQUEST, "파라미터 타입이 올바르지 않습니다."),
+  VALIDATION_MESSAGE_NOT_READABLE(HttpStatus.BAD_REQUEST, "읽을 수 있는 요청 정보가 없습니다."),
+  SYSTEM_NO_HANDLER_FOUND(HttpStatus.NOT_FOUND, "요청한 URL을 찾을 수 없습니다."),
+  SYSTEM_METHOD_NOT_SUPPORTED(HttpStatus.METHOD_NOT_ALLOWED, "지원하지 않는 메서드입니다."),
+  SYSTEM_MEDIA_TYPE_NOT_SUPPORTED(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "지원되지 않는 미디어 타입입니다.");
+
+  private final HttpStatus httpStatus;
+  private final String message;
+
+  /**
+   * 응답 코드 반환 (enum 이름)
+   *
+   * @return enum 이름
+   */
+  public String getCode() {
+    return name();
+  }
+}

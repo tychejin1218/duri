@@ -1,0 +1,35 @@
+# 로컬 (docker compose 의 MySQL 3307, Redis 6380)
+# Main 데이터베이스 설정 (MySQL, Writer/Reader 분리)
+main:
+  datasource:
+    driver-class-name: software.aws.rds.jdbc.mysql.Driver
+    writer-jdbc-url: ${MAIN_DATASOURCE_WRITER_JDBC_URL:jdbc:mysql://localhost:3307/duri?serverTimezone=UTC&characterEncoding=UTF-8}
+    reader-jdbc-url: ${MAIN_DATASOURCE_READER_JDBC_URL:jdbc:mysql://localhost:3307/duri?serverTimezone=UTC&characterEncoding=UTF-8}
+    username: duri
+    password: duri
+    hikari:
+      poolName: mysqlDbConnectionPool
+      maximum-pool-size: 5
+      minimum-idle: 2
+      idle-timeout: 10000
+      max-life-time: 300000
+      connection-test-query: SELECT 1
+  jpa:
+    generate-ddl: false
+    show-sql: false
+    database-platform: org.hibernate.dialect.MySQLDialect
+    properties:
+      hibernate:
+        hbm2ddl.auto: validate
+        show_sql: true
+        format_sql: true
+        use_sql_comments: true
+        jdbc.time_zone: UTC
+
+# Redis 설정
+spring:
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6380}
+      timeout: 3000

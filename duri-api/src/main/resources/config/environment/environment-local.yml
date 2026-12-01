@@ -1,0 +1,32 @@
+# CORS 설정 (allowCredentials=true 이므로 "*" 대신 오리진 패턴을 쓴다. 쉼표로 여러 개)
+# 개발 중에는 Vite 프록시로 같은 오리진이라 필요 없지만, 휴대폰(사설 IP)에서 API 를 직접 부를 때를 위해 열어 둔다
+cors:
+  allowed-origins: "http://localhost:5173,http://127.0.0.1:5173,http://192.168.*.*:5173,http://10.*.*.*:5173,http://172.*.*.*:5173"
+
+# SpringDoc 설정
+springdoc:
+  api-docs:
+    enabled: true
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+    tags-sorter: alpha
+    operations-sorter: alpha
+    filter: true
+    display-request-duration: true
+    doc-expansion: none
+  cache:
+    disabled: true
+  default-consumes-media-type: application/json;charset=UTF-8
+  default-produces-media-type: application/json;charset=UTF-8
+
+# Actuator 설정
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, metrics, prometheus
+  endpoint:
+    health:
+      show-details: always

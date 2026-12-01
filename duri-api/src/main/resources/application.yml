@@ -1,0 +1,87 @@
+# SERVER 설정
+server:
+  port: ${SERVER_PORT:9091}
+  servlet:
+    context-path: /api
+  error:
+    path: /error
+    whitelabel:
+      enabled: false
+  shutdown: graceful
+  forward-headers-strategy: framework
+
+# SPRING 설정
+spring:
+  application:
+    name: duri-api
+  web:
+    locale: ko_KR
+    resources:
+      add-mappings: false
+  jpa:
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  jackson:
+    time-zone: UTC
+  # 스키마는 Flyway 로만 바꾼다 (src/main/resources/db/migration)
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
+    group:
+      local: profiles-local
+        , logging-type-console, logging-level-local
+      dev: profiles-dev
+        , logging-type-file-absolute, logging-level-dev
+      stg: profiles-stg
+        , logging-type-file-absolute, logging-level-stg
+      prd: profiles-prd
+        , logging-type-file-absolute, logging-level-prd
+
+# SpringDoc (API 문서, Swagger UI) 은 기본으로 끈다.
+# local/dev/stg 는 environment-{profile}.yml 에서 켜고, prd 는 끈 채로 둔다.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+---
+# LOCAL 설정
+spring.config.activate.on-profile: "profiles-local"
+spring:
+  config:
+    import:
+      classpath:config/datasource/datasource-local.yml,
+      classpath:config/environment/environment-local.yml
+
+---
+# DEV 설정
+spring.config.activate.on-profile: "profiles-dev"
+spring:
+  config:
+    import:
+      classpath:config/datasource/datasource-dev.yml,
+      classpath:config/environment/environment-dev.yml
+
+---
+# STG 설정
+spring.config.activate.on-profile: "profiles-stg"
+spring:
+  config:
+    import:
+      classpath:config/datasource/datasource-stg.yml,
+      classpath:config/environment/environment-stg.yml
+
+---
+# PRD 설정
+spring.config.activate.on-profile: "profiles-prd"
+spring:
+  config:
+    import:
+      classpath:config/datasource/datasource-prd.yml,
+      classpath:config/environment/environment-prd.yml

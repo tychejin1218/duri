@@ -1,0 +1,33 @@
+#!/bin/bash
+# git pre-commit hook: 스테이징된 파일이 속한 프로젝트의 정적 검사를 돌리고 실패하면 커밋을 막는다.
+# 연결: git config core.hooksPath .githooks  (클론 후 한 번)
+# 테스트는 Docker 가 필요해 CI(.github/workflows/) 에서 돌린다.
+
+set -u
+root=$(git rev-parse --show-toplevel)
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -z "$staged" ] && exit 0
+fail=0
+
+if echo "$staged" | grep -q -E '^duri-api/.*\.(java|gradle)$'; then
+  echo "[pre-commit] duri-api: Checkstyle + PMD"
+  if ! (cd "$root/duri-api" && ./gradlew -q checkstyleMain pmdMain); then
+    echo "[pre-commit] BE 정적 분석 실패. duri-api 에서 ./gradlew checkstyleMain pmdMain 오류를 고친 뒤 다시 커밋하세요." >&2
+    fail=1
+  fi
+fi
+
+if echo "$staged" | grep -q -E '^duri-web/src/.*\.(ts|tsx|css|json)$'; then
+  echo "[pre-commit] duri-web: ESLint + Prettier + tsc"
+  if ! command -v npm >/dev/null 2>&1 && [ -s "$HOME/.nvm/nvm.sh" ]; then
+    . "$HOME/.nvm/nvm.sh" && nvm use "$(cat "$root/duri-web/.nvmrc")" >/dev/null 2>&1
+  fi
+  if [ ! -d "$root/duri-web/node_modules" ]; then
+    echo "[pre-commit] duri-web/node_modules 가 없어 FE 검사를 건너뜁니다. npm install 후 다시 커밋하면 검사됩니다." >&2
+  elif ! (cd "$root/duri-web" && npm run -s lint && npm run -s format:check && npm run -s typecheck); then
+    echo "[pre-commit] FE 검사 실패. duri-web 에서 npm run lint:fix, npm run format 으로 고친 뒤 다시 커밋하세요." >&2
+    fail=1
+  fi
+fi
+
+exit $fail
