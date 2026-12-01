@@ -23,7 +23,7 @@ import org.springframework.stereotype.Component;
 /**
  * 소셜 로그인 인가 요청을 서버 세션 대신 Redis 에 저장
  *
- * <p>로그인 시작 때 만든 인가 요청을 state 값을 키로 {@value RedisKeys#NAMESPACE} Redis 에 5분 두고,
+ * <p>로그인 시작 때 만든 인가 요청을 state 값을 키로 {@value RedisKeys#NAMESPACE} Redis 에 10분 두고,
  * 제공자가 돌려보낸 콜백의 state 로 꺼내 지운다. 세션을 쓰지 않아 서버를 여러 대로 늘려도 동작한다.
  *
  * <p>값은 Spring Security 의 직렬화 형식으로 저장하고, 읽을 때는 Spring Security·JDK 클래스만 허용해

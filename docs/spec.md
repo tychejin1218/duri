@@ -129,7 +129,7 @@ WebSocket 메시지:
 - 소셜 로그인이 끝나면 서버가 리프레시 토큰을 httpOnly 쿠키(`Path=/api/auth`, `SameSite=Lax`)로 내려주고 FE `/auth/callback`으로 리다이렉트한다. FE는 `POST /auth/refresh`로 액세스 토큰을 받는다.
 - 액세스 토큰은 FE 메모리에만 두고 `Authorization: Bearer`로 보낸다. 유효 기간 30분, 리프레시는 미활동 30일·절대 90일.
 - 리프레시 토큰은 갱신할 때마다 교체(Rotation)하고, 이미 쓴 토큰이 다시 오면 그 사용자의 세션을 모두 끊는다.
-- OAuth 인가 요청(state)은 서버 세션 대신 Redis에 5분간 저장한다.
+- OAuth 인가 요청(state)은 서버 세션 대신 Redis에 10분간 저장한다.
 
 응답 형식(@RestControllerAdvice로 통일):
 
