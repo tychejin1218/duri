@@ -20,4 +20,15 @@ public interface UserControllerDocs {
    */
   @Operation(summary = "내 정보 조회")
   BaseResponse<UserDto.UserResponse> getMe(@Parameter(hidden = true) Long userId);
+
+  /**
+   * 내 정보 부분 수정
+   *
+   * @param userId  로그인 사용자 번호
+   * @param request 수정할 값 (보낸 값만 바뀐다)
+   * @return 수정된 사용자
+   */
+  @Operation(summary = "내 정보 수정", description = "닉네임, 생일, 색, 타임존 중 보낸 값만 바꾼다.")
+  BaseResponse<UserDto.UserResponse> updateMe(
+      @Parameter(hidden = true) Long userId, UserDto.UpdateRequest request);
 }

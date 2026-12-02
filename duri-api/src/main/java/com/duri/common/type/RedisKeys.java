@@ -24,7 +24,8 @@ public enum RedisKeys {
   // TTL 0 은 코드에서 계산한다는 뜻이다
   REFRESH_TOKEN("AUTH:REFRESH_TOKEN", 0),  // {사용자 번호}, TTL = jwt.session-idle-timeout-ms
   ACCESS_TOKEN_DENY("AUTH:ACCESS_TOKEN_DENY", 0),  // {jti}, TTL = Access 토큰 남은 유효 시간
-  OAUTH_AUTH_REQUEST("AUTH:OAUTH_AUTH_REQUEST", 600);  // {state}, 소셜 로그인 인가 요청 10분 (사람이 로그인하는 시간)
+  OAUTH_AUTH_REQUEST("AUTH:OAUTH_AUTH_REQUEST", 600),  // {state}, 소셜 로그인 인가 요청 10분 (사람이 로그인하는 시간)
+  COUPLE_INVITE_FAIL("COUPLE:INVITE_FAIL", 3600);  // {사용자 번호}, 초대 코드 입력 실패 횟수 1시간
 
   /** 서비스 이름 접두사 */
   public static final String NAMESPACE = "DURI";

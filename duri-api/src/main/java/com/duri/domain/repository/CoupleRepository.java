@@ -1,0 +1,35 @@
+package com.duri.domain.repository;
+
+import com.duri.domain.entity.Couple;
+import com.duri.domain.entity.CoupleStatus;
+import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+/**
+ * 커플 JPA Repository
+ */
+public interface CoupleRepository extends JpaRepository<Couple, Long> {
+
+  /**
+   * 사용자의 ACTIVE 커플
+   *
+   * @param userId 사용자 번호
+   * @return ACTIVE 커플
+   */
+  @Query("select c from Couple c where c.status = com.duri.domain.entity.CoupleStatus.ACTIVE"
+      + " and (c.firstUserId = :userId or c.secondUserId = :userId)")
+  Optional<Couple> findActiveByUserId(@Param("userId") Long userId);
+
+  /**
+   * 같은 두 사람의 가장 최근 커플 (상태별)
+   *
+   * @param firstUserId  작은 사용자 번호
+   * @param secondUserId 큰 사용자 번호
+   * @param status  상태
+   * @return 커플
+   */
+  Optional<Couple> findFirstByFirstUserIdAndSecondUserIdAndStatusOrderByDisconnectedAtDesc(
+      Long firstUserId, Long secondUserId, CoupleStatus status);
+}

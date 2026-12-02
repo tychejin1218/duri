@@ -1,6 +1,7 @@
 package com.duri.support;
 
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -17,6 +18,7 @@ import org.testcontainers.utility.DockerImageName;
  */
 @SpringBootTest
 @ActiveProfiles("local")
+@Import(TestUsers.class)
 public abstract class IntegrationTestSupport {
 
   static final MySQLContainer MYSQL = new MySQLContainer(DockerImageName.parse("mysql:8.0"))

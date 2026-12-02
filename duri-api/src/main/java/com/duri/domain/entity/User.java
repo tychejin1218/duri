@@ -9,6 +9,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
+import java.util.Locale;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -100,6 +101,29 @@ public class User extends BaseAudit {
     }
     if (profileImageUrl != null) {
       this.profileImageUrl = profileImageUrl;
+    }
+  }
+
+  /**
+   * 내 정보 부분 수정 (null 인 값은 그대로 둔다)
+   *
+   * @param nickname 닉네임
+   * @param birthday 생일
+   * @param color    일정 색 (#RRGGBB)
+   * @param timezone 타임존 (유효성은 서비스에서 확인)
+   */
+  public void updateProfile(String nickname, LocalDate birthday, String color, String timezone) {
+    if (nickname != null) {
+      this.nickname = normalizeNickname(nickname);
+    }
+    if (birthday != null) {
+      this.birthday = birthday;
+    }
+    if (color != null) {
+      this.color = color.toUpperCase(Locale.ROOT);
+    }
+    if (timezone != null) {
+      this.timezone = timezone;
     }
   }
 

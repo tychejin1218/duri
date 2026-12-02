@@ -101,10 +101,10 @@ ACTIVE 커플 보장: MySQL은 부분 유니크 인덱스가 없으므로 생성
 | GET | /oauth2/authorization/{provider} | 소셜 로그인 시작 (kakao, google. apple 은 추후) |
 | POST | /auth/refresh, /auth/logout | 토큰 갱신·로그아웃 (리프레시 토큰은 httpOnly 쿠키) |
 | POST | /auth/dev-login | 개발 계정 A/B 로그인 (local 프로파일 전용) |
-| GET / PATCH | /users/me | 내 정보, 생일·색상·타임존 |
-| POST | /couples/invites | 초대 코드 발급 |
+| GET / PATCH | /users/me | 내 정보 / 부분 수정(닉네임·생일·색·타임존) |
+| POST | /couples/invites | 초대 코드 발급 (유효한 내 코드가 있으면 그 코드) |
 | POST | /couples/invites/{code}/accept | 초대 수락 → 커플 연결 |
-| GET / PATCH | /couples/me | 커플 정보(상대, 사귄 날, D-day) / 사귄 날 수정 |
+| GET / PATCH | /couples/me | 커플 정보(상대, 사귄 날, D-day, 없으면 data null) / 사귄 날 수정 |
 | DELETE | /couples/me | 연결 해제 |
 | GET | /events?from=&to= | 기간 내 일정(반복 펼침, 공개 범위 적용) |
 | POST | /events | 일정 생성 |
@@ -166,6 +166,15 @@ WebSocket 메시지:
 - 초대 수락 시 두 사람 모두 ACTIVE 커플이 없는지 트랜잭션 안에서 확인(생성 컬럼 유니크 인덱스로 이중 보장).
 - 연결 해제 시 공동 데이터 30일 보관 후 삭제, 그 사이 재연결하면 복구.
 - D-day는 사귄 날을 1일로 계산. 100일 단위·주년은 서버에서 생성. 음력 생일은 변환 라이브러리 필요.
+
+**커플 연결**
+- 초대 코드: 영문 대문자+숫자 6자리(헷갈리는 0 O 1 I L 제외), 24시간 만료. 발급은 멱등이라 유효한 내 코드가 있으면 그대로 준다. 연결되면 두 사람의 열린 코드는 모두 사용 처리.
+- 공유 링크: `{프론트}/couple/join?code=XXXXXX`. 로그인 전이면 로그인 후 연결 화면에 코드가 미리 채워진다.
+- 수락 실패(없는 코드·만료·사용됨)는 사용자당 1시간 10회까지, 넘으면 429.
+- 커플 행은 `user_a_id`=작은 id, `user_b_id`=큰 id로 정규화. 수락할 때 두 사용자 행을 id 순서로 잠그고(`FOR UPDATE`) ACTIVE 커플이 없는지 확인한다.
+- 재연결: 같은 두 사람이 해제 후 30일 안에 다시 연결하면 이전 커플을 ACTIVE로 되살려 사귄 날 등 공유 데이터를 복구한다. 30일이 지나면 새 커플.
+- 해제 30일 후 공유 데이터 삭제는 일정·기념일 단계에서 스케줄러로 만든다(지금은 공유 데이터가 없다).
+- 커플이 없으면 FE는 탭 화면 대신 커플 연결 화면을 보여준다. 상대가 수락했는지는 연결 화면에서 `GET /couples/me`를 3초 간격으로 조회해 알아챈다(실시간은 3단계 WebSocket).
 
 **알림 (2차)**
 - `@Scheduled` + ShedLock, 또는 Redis Sorted Set 대기열. 채널은 웹 푸시·이메일.
