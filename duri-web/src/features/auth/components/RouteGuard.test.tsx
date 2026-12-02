@@ -5,10 +5,10 @@ import { renderRoute } from '@/test/renderWithProviders';
 import { server } from '@/test/server';
 
 describe('RouteGuard', () => {
-  it('토큰이 있으면 바로 화면을 보여준다', () => {
+  it('토큰이 있으면 refresh 없이 화면을 보여준다', async () => {
     useAuthStore.getState().setAccessToken('token');
     renderRoute('/');
-    expect(screen.getByText('오늘 일정')).toBeInTheDocument();
+    expect(await screen.findByText('오늘 일정')).toBeInTheDocument();
   });
 
   it('토큰이 없으면 쿠키로 세션을 복구한다 (요청은 한 번)', async () => {

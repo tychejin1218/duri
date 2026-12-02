@@ -5,6 +5,7 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import org.springdoc.core.models.GroupedOpenApi;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -39,5 +40,44 @@ public class OpenApiConfig {
                 .scheme("bearer")
                 .bearerFormat("JWT")))
         .addSecurityItem(new SecurityRequirement().addList(BEARER_AUTH));
+  }
+
+  /**
+   * 인증 API 그룹
+   *
+   * @return GroupedOpenApi
+   */
+  @Bean
+  public GroupedOpenApi authApi() {
+    return GroupedOpenApi.builder()
+        .group("인증 API")
+        .pathsToMatch("/auth/**")
+        .build();
+  }
+
+  /**
+   * 사용자 API 그룹
+   *
+   * @return GroupedOpenApi
+   */
+  @Bean
+  public GroupedOpenApi userApi() {
+    return GroupedOpenApi.builder()
+        .group("사용자 API")
+        .pathsToMatch("/users/**")
+        .build();
+  }
+
+  /**
+   * 커플 API 그룹
+   *
+   * @return GroupedOpenApi
+   */
+  @Bean
+  public GroupedOpenApi coupleApi() {
+    return GroupedOpenApi.builder()
+        .group("커플 API")
+        .pathsToMatch("/couples/**")
+        .build();
   }
 }

@@ -45,12 +45,22 @@ public enum ApiStatus {
   // 사용자
   USER_NOT_FOUND(HttpStatus.NOT_FOUND, "존재하지 않는 사용자입니다."),
 
+  // 커플
+  COUPLE_NOT_FOUND(HttpStatus.NOT_FOUND, "연결된 커플이 없습니다."),
+  COUPLE_ALREADY_CONNECTED(HttpStatus.CONFLICT, "이미 커플로 연결되어 있습니다."),
+  COUPLE_INVITE_NOT_FOUND(HttpStatus.NOT_FOUND, "초대 코드를 찾을 수 없습니다. 코드를 다시 확인해주세요."),
+  COUPLE_INVITE_EXPIRED(HttpStatus.BAD_REQUEST, "만료되었거나 이미 사용된 초대 코드입니다."),
+  COUPLE_INVITE_SELF(HttpStatus.BAD_REQUEST, "내 초대 코드는 입력할 수 없습니다."),
+  COUPLE_INVITE_ATTEMPT_LIMIT_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS,
+      "초대 코드 입력 횟수를 초과했습니다. 잠시 후 다시 시도해주세요."),
+
   // 시스템 (ExceptionAdvice 가 프레임워크 예외를 자동 매핑)
   SYSTEM_INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "내부 오류가 발생했습니다."),
   VALIDATION_METHOD_ARGUMENT_INVALID(HttpStatus.BAD_REQUEST, "파라미터가 유효하지 않습니다."),
   VALIDATION_PARAMETER_MISSING(HttpStatus.BAD_REQUEST, "필수 파라미터가 누락되었습니다."),
   VALIDATION_CONSTRAINT_VIOLATED(HttpStatus.BAD_REQUEST, "파라미터 유효성 검사에 실패했습니다."),
   VALIDATION_PARAMETER_TYPE_MISMATCH(HttpStatus.BAD_REQUEST, "파라미터 타입이 올바르지 않습니다."),
+  VALIDATION_TIMEZONE_INVALID(HttpStatus.BAD_REQUEST, "지원하지 않는 타임존입니다."),
   VALIDATION_MESSAGE_NOT_READABLE(HttpStatus.BAD_REQUEST, "읽을 수 있는 요청 정보가 없습니다."),
   SYSTEM_NO_HANDLER_FOUND(HttpStatus.NOT_FOUND, "요청한 URL을 찾을 수 없습니다."),
   SYSTEM_METHOD_NOT_SUPPORTED(HttpStatus.METHOD_NOT_ALLOWED, "지원하지 않는 메서드입니다."),

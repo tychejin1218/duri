@@ -6,6 +6,7 @@ import com.duri.common.type.ApiStatus;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
@@ -261,6 +262,28 @@ public class ExceptionAdvice {
         .status(ApiStatus.RESOURCE_CONFLICT.getHttpStatus())
         .body(ErrorResponse.of(
             ApiStatus.RESOURCE_CONFLICT,
+            request.getMethod(),
+            request.getRequestURI()));
+  }
+
+  /**
+   * DB 제약 조건 위반 처리 (유니크 키 중복 등)
+   *
+   * <p>서비스에서 먼저 확인하지만 동시 요청이 그 확인을 함께 통과하면 DB 제약이 막는다. 그때 500 대신 409 로 응답한다.
+   *
+   * @param ex      무결성 위반 예외
+   * @param request HTTP 요청
+   * @return 오류 응답
+   */
+  @ExceptionHandler(DataIntegrityViolationException.class)
+  public ResponseEntity<ErrorResponse> handleDataIntegrityViolationException(
+      DataIntegrityViolationException ex, HttpServletRequest request) {
+    log.warn("DataIntegrityViolationException: {} {} - {}", request.getMethod(),
+        request.getRequestURI(), ex.getMostSpecificCause().getMessage());
+    return ResponseEntity
+        .status(ApiStatus.RESOURCE_DUPLICATED.getHttpStatus())
+        .body(ErrorResponse.of(
+            ApiStatus.RESOURCE_DUPLICATED,
             request.getMethod(),
             request.getRequestURI()));
   }

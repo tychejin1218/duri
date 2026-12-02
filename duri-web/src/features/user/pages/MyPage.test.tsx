@@ -1,0 +1,55 @@
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { useAuthStore } from '@/app/stores/useAuthStore';
+import { me, ok } from '@/test/handlers';
+import { renderRoute } from '@/test/renderWithProviders';
+import { server } from '@/test/server';
+
+describe('MyPage', () => {
+  beforeEach(() => useAuthStore.getState().setAccessToken('token'));
+
+  it('연결 해제는 확인 후 해제하고 연결 화면으로 보낸다', async () => {
+    let deleted = false;
+    server.use(
+      http.delete('/api/couples/me', () => {
+        deleted = true;
+        return ok(null);
+      }),
+      http.post('/api/couples/invites', () => ok({ code: 'K7MQ2P', expiresAt: new Date(Date.now() + 86_400_000).toISOString() })),
+    );
+    const router = renderRoute('/my');
+
+    await userEvent.click(await screen.findByRole('button', { name: '연결 해제' }));
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('30일 안에 지은님과 다시 연결하면');
+    server.use(http.get('/api/couples/me', () => ok(null)));
+    await userEvent.click(screen.getByRole('button', { name: '해제' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/couple/connect'));
+    expect(deleted).toBe(true);
+  });
+
+  it('프로필 수정에서 닉네임·생일을 저장하면 마이로 돌아온다', async () => {
+    let body: Record<string, unknown> = {};
+    server.use(
+      http.patch('/api/users/me', async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>;
+        const updated = { ...me, nickname: '민수짱', birthday: '1995-03-20' };
+        // 저장 뒤 마이 화면이 다시 조회해도 바뀐 값이 오게 한다
+        server.use(http.get('/api/users/me', () => ok(updated)));
+        return HttpResponse.json({ statusCode: 'OK', message: '성공', data: updated });
+      }),
+    );
+    const router = renderRoute('/my/profile');
+
+    const nickname = await screen.findByLabelText('닉네임');
+    await userEvent.clear(nickname);
+    await userEvent.type(nickname, ' 민수짱 ');
+    await userEvent.type(screen.getByLabelText('생일'), '1995-03-20');
+    await userEvent.click(screen.getByRole('button', { name: '저장' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/my'));
+    expect(body).toEqual({ nickname: '민수짱', birthday: '1995-03-20' });
+    expect(await screen.findByText('민수짱')).toBeInTheDocument();
+  });
+});

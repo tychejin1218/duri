@@ -5,26 +5,39 @@ import AnniversaryPage from '@/features/anniversary/pages/AnniversaryPage';
 import RouteGuard from '@/features/auth/components/RouteGuard';
 import AuthCallbackPage from '@/features/auth/pages/AuthCallbackPage';
 import LoginPage from '@/features/auth/pages/LoginPage';
+import CoupleGuard from '@/features/couple/components/CoupleGuard';
+import CoupleConnectPage from '@/features/couple/pages/CoupleConnectPage';
+import CoupleJoinPage from '@/features/couple/pages/CoupleJoinPage';
 import CalendarPage from '@/features/event/pages/CalendarPage';
 import HomePage from '@/features/home/pages/HomePage';
 import MyPage from '@/features/user/pages/MyPage';
+import ProfileEditPage from '@/features/user/pages/ProfileEditPage';
 import { registerSessionExpiredHandler } from '@/shared/utils/sessionExpired';
 
 export const routes: RouteObject[] = [
   // 공개
   { path: '/login', element: <LoginPage /> },
   { path: '/auth/callback', element: <AuthCallbackPage /> },
+  { path: '/couple/join', element: <CoupleJoinPage /> },
   // 로그인 필요
   {
     element: <RouteGuard />,
     children: [
+      { path: '/couple/connect', element: <CoupleConnectPage /> },
+      // 커플 연결 필요
       {
-        element: <AppLayout />,
+        element: <CoupleGuard />,
         children: [
-          { path: '/', element: <HomePage /> },
-          { path: '/calendar', element: <CalendarPage /> },
-          { path: '/anniversaries', element: <AnniversaryPage /> },
-          { path: '/my', element: <MyPage /> },
+          {
+            element: <AppLayout />,
+            children: [
+              { path: '/', element: <HomePage /> },
+              { path: '/calendar', element: <CalendarPage /> },
+              { path: '/anniversaries', element: <AnniversaryPage /> },
+              { path: '/my', element: <MyPage /> },
+              { path: '/my/profile', element: <ProfileEditPage /> },
+            ],
+          },
         ],
       },
     ],
