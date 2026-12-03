@@ -76,7 +76,7 @@ npm run dev
 
 제공자는 사설 IP(`http://172.x.x.x`) 리디렉션을 받지 않으므로 휴대폰에서 실제 소셜 로그인을 시험하려면 HTTPS 터널 주소를 등록하고 `OAUTH2_REDIRECT_BASE_URL`, `FRONTEND_URL` 을 그 주소로 바꾼다. 휴대폰 화면 확인은 개발 계정으로 하면 된다.
 
-### 사내망 SSL 검사 환경
+### 프록시 SSL 검사 환경
 
 회사 네트워크가 HTTPS 를 검사하면 서버가 카카오 토큰 API 를 부를 때 `PKIX path building failed` 로 소셜 로그인이 실패한다.
 아래처럼 발급자를 확인해 공인 인증기관이 아니라 회사 이름이 나오면 이 환경이다.

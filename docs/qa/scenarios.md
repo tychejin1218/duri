@@ -11,7 +11,7 @@ Vitest·JUnit 자동 테스트가 목업이나 컨테이너로 확인하는 동�
 
 ## 공통 규칙
 
-- **사전 조건:** `docker compose up -d`(MySQL 3307, Redis 6380), `./gradlew bootRun`(9091), `npm run dev`(5173)가 떠 있어야 한다. 회사망이면 `~/.duri/truststore.jks` 가 있어야 카카오 로그인이 된다 (README "사내망 SSL 검사 환경").
+- **사전 조건:** `docker compose up -d`(MySQL 3307, Redis 6380), `./gradlew bootRun`(9091), `npm run dev`(5173)가 떠 있어야 한다. SSL 검사 프록시 환경이면 `~/.duri/truststore.jks` 가 있어야 카카오 로그인이 된다 (README "프록시 SSL 검사 환경").
 - **화면 크기:** 모바일 기준 390×844 로 맞춰 확인한다 (CLAUDE.md "모바일(390px) 기준").
 - **계정 역할**
   - 브라우저(ego lite): 개발 계정 A, 카카오 계정, 구글 계정
