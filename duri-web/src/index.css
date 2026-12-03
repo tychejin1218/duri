@@ -53,7 +53,12 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  html,
+  /* html 글자 크기는 브라우저 기본(16px)으로 둔다. 여기서 15px 로 바꾸면 rem 기준이 줄어
+     h-11(44px) 같은 터치 영역이 41px 로 작아진다. 본문 15px 은 body 에만 준다 */
+  html {
+    @apply bg-bg;
+  }
+
   body {
     @apply bg-bg text-base text-ink antialiased;
     margin: 0;

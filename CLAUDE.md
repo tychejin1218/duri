@@ -10,7 +10,7 @@
 - `duri-api/` — Spring Boot 4.1, Java 25, Gradle 9.3. 패키지 `com.duri`. 포트 9091, context-path `/api`
 - `duri-web/` — React 19 + TypeScript + Vite 7 + PWA, Tailwind 4 + shadcn/ui. Node 22. 포트 5173
 - `docker-compose.yml` — MySQL 8, Redis (로컬 개발용)
-- 백엔드 골격은 사내 `spring-react-boilerplate/springboot-boilerplate`를 따른다 (MyBatis, 메일, S3, Jasypt는 제외)
+- 백엔드 골격은 `spring-react-boilerplate/springboot-boilerplate`를 따른다 (MyBatis, 메일, S3, Jasypt는 제외)
 - 실행·휴대폰 확인 방법은 `README.md`
 
 ## 명령

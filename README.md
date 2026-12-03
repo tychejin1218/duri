@@ -26,7 +26,7 @@ duri/
 
 ## 로컬 실행
 
-백엔드 골격은 사내 `spring-react-boilerplate/springboot-boilerplate`(Boot 4, 패키지 구조, `BaseResponse`/`ErrorResponse`, 프로파일별 설정, Writer/Reader 분리)를 따른다.
+백엔드 골격은 `spring-react-boilerplate/springboot-boilerplate`(Boot 4, 패키지 구조, `BaseResponse`/`ErrorResponse`, 프로파일별 설정, Writer/Reader 분리)를 따른다.
 MySQL과 Redis 포트는 보일러플레이트(3306, 6379)와 동시에 띄울 수 있게 3307, 6380을 쓴다.
 
 ```bash

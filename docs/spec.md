@@ -34,7 +34,7 @@
 
 | 영역 | 선택 |
 | --- | --- |
-| 백엔드 | Java 25, Spring Boot 4.1 (사내 spring-react-boilerplate 기준) |
+| 백엔드 | Java 25, Spring Boot 4.1 (spring-react-boilerplate 기준) |
 | 인증 | Spring Security + JWT(Access/Refresh), OAuth2 Client(카카오·애플·구글) |
 | 데이터 접근 | Spring Data JPA + QueryDSL |
 | DB | MySQL 8.0+ (utf8mb4, Writer/Reader 분리 `LazyConnectionDataSourceProxy`) |
