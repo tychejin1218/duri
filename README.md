@@ -78,27 +78,27 @@ npm run dev
 
 ### 프록시 SSL 검사 환경
 
-회사 네트워크가 HTTPS 를 검사하면 서버가 카카오 토큰 API 를 부를 때 `PKIX path building failed` 로 소셜 로그인이 실패한다.
-아래처럼 발급자를 확인해 공인 인증기관이 아니라 회사 이름이 나오면 이 환경이다.
+프록시가 HTTPS 를 검사하는 네트워크에서는 서버가 카카오 토큰 API 를 부를 때 `PKIX path building failed` 로 소셜 로그인이 실패한다.
+아래처럼 발급자를 확인해 공인 인증기관이 아닌 이름이 나오면 이 환경이다.
 
 ```bash
 echo | openssl s_client -connect kauth.kakao.com:443 -servername kauth.kakao.com 2>/dev/null | grep -m1 'i:'
 ```
 
-회사 인증서를 넣은 Java 신뢰 저장소를 홈 폴더에 한 번 만든다 (저장소 밖이라 git 에 올라가지 않는다).
+프록시 인증서를 넣은 Java 신뢰 저장소를 홈 폴더에 한 번 만든다 (저장소 밖이라 git 에 올라가지 않는다).
 
 ```bash
 mkdir -p ~/.duri
 echo | openssl s_client -connect kauth.kakao.com:443 -servername kauth.kakao.com -showcerts 2>/dev/null \
-  | awk '/BEGIN CERT/{c=""} {c=c $0 "\n"} /END CERT/{last=c} END{printf "%s", last}' > ~/.duri/corp-ca.pem
+  | awk '/BEGIN CERT/{c=""} {c=c $0 "\n"} /END CERT/{last=c} END{printf "%s", last}' > ~/.duri/proxy-ca.pem
 cp "$JAVA_HOME/lib/security/cacerts" ~/.duri/truststore.jks && chmod 600 ~/.duri/truststore.jks
-keytool -importcert -noprompt -alias corp-ssl -file ~/.duri/corp-ca.pem -keystore ~/.duri/truststore.jks -storepass changeit
+keytool -importcert -noprompt -alias proxy-ssl -file ~/.duri/proxy-ca.pem -keystore ~/.duri/truststore.jks -storepass changeit
 ```
 
 - `./gradlew bootRun` 은 `~/.duri/truststore.jks` 가 있으면 자동으로 쓴다 (`duri-api/build.gradle`). 없는 PC 에서는 아무 영향이 없다
 - IntelliJ 에서 `DuriApplication` 을 직접 실행하면 VM options 에 `-Djavax.net.ssl.trustStore=/Users/<사용자>/.duri/truststore.jks -Djavax.net.ssl.trustStorePassword=changeit` 를 넣는다 (`~` 는 쓸 수 없다)
 - JDK 를 올리면 공인 인증서 목록도 바뀌므로 위 명령으로 다시 만든다
-- 회사 인증서 파일은 저장소에 커밋하지 않는다
+- 프록시 인증서 파일은 저장소에 커밋하지 않는다
 
 ## 휴대폰에서 확인하기
 
@@ -107,7 +107,7 @@ keytool -importcert -noprompt -alias corp-ssl -file ~/.duri/corp-ca.pem -keystor
 3. 휴대폰 브라우저에서 그 주소를 연다. API 요청도 같은 주소의 프록시를 거쳐 맥의 백엔드로 간다.
 
 접속이 안 되면 macOS 방화벽(시스템 설정 > 네트워크 > 방화벽)에서 node의 수신 연결을 허용한다.
-회사·공용 Wi-Fi처럼 기기끼리 통신을 막는 네트워크에서는 접속할 수 없다.
+공용 Wi-Fi처럼 기기끼리 통신을 막는 네트워크에서는 접속할 수 없다.
 
 홈 화면에 추가(PWA 설치)와 서비스 워커는 HTTPS 또는 localhost에서만 동작한다. LAN 주소(http)에서는 화면 확인만 된다.
 설치까지 시험하려면 `npm run build && npm run preview`를 HTTPS 터널(예: cloudflared, ngrok)로 연다.
