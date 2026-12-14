@@ -1,6 +1,7 @@
 package com.duri.event.controller;
 
 import com.duri.common.response.BaseResponse;
+import com.duri.domain.entity.EventScope;
 import com.duri.event.dto.EventDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -32,12 +33,14 @@ public interface EventControllerDocs {
    * 일정 상세
    *
    * @param userId 로그인 사용자 번호
-   * @param id     일정 번호
+   * @param id         일정 번호
+   * @param occurrence 반복 일정 회차의 원래 시작
    * @return 일정
    */
-  @Operation(summary = "일정 상세", description = "상대의 PRIVATE 일정은 404.")
+  @Operation(summary = "일정 상세", description = "상대의 PRIVATE 일정은 404. 반복 일정은 occurrence 회차(없으면 첫 회차).")
   BaseResponse<EventDto.EventResponse> getEvent(@Parameter(hidden = true) Long userId,
-      @Parameter(description = "일정 번호") Long id);
+      @Parameter(description = "일정 번호") Long id,
+      @Parameter(description = "반복 일정 회차의 원래 시작 (UTC)") Instant occurrence);
 
   /**
    * 일정 생성
@@ -54,22 +57,32 @@ public interface EventControllerDocs {
    * 일정 수정
    *
    * @param userId  로그인 사용자 번호
-   * @param id      일정 번호
-   * @param request 전체 값과 버전
+   * @param id         일정 번호
+   * @param scope      반복 일정 수정 범위
+   * @param occurrence 편집한 회차의 원래 시작
+   * @param request    전체 값과 버전
    * @return 수정된 일정
    */
-  @Operation(summary = "일정 수정", description = "버전이 다르면 409. 상대는 SHARED 일정만 고칠 수 있고 공개 범위는 못 바꾼다.")
+  @Operation(summary = "일정 수정", description = "버전이 다르면 409. 상대는 SHARED 일정만 고칠 수 있고 공개 범위는 못 바꾼다. "
+      + "반복 일정은 scope(THIS/FOLLOWING/ALL, 없으면 ALL)와 occurrence 로 범위를 정한다.")
   BaseResponse<EventDto.EventResponse> updateEvent(@Parameter(hidden = true) Long userId,
-      @Parameter(description = "일정 번호") Long id, EventDto.UpdateRequest request);
+      @Parameter(description = "일정 번호") Long id,
+      @Parameter(description = "반복 일정 수정 범위") EventScope scope,
+      @Parameter(description = "편집한 회차의 원래 시작 (UTC)") Instant occurrence,
+      EventDto.UpdateRequest request);
 
   /**
    * 일정 삭제
    *
    * @param userId 로그인 사용자 번호
-   * @param id     일정 번호
+   * @param id         일정 번호
+   * @param scope      반복 일정 삭제 범위
+   * @param occurrence 지울 회차의 원래 시작
    * @return 성공
    */
-  @Operation(summary = "일정 삭제", description = "상대는 SHARED 일정만 지울 수 있다.")
+  @Operation(summary = "일정 삭제", description = "상대는 SHARED 일정만 지울 수 있다. 반복 일정은 scope·occurrence 로 범위를 정한다.")
   BaseResponse<Void> deleteEvent(@Parameter(hidden = true) Long userId,
-      @Parameter(description = "일정 번호") Long id);
+      @Parameter(description = "일정 번호") Long id,
+      @Parameter(description = "반복 일정 삭제 범위") EventScope scope,
+      @Parameter(description = "지울 회차의 원래 시작 (UTC)") Instant occurrence);
 }

@@ -18,6 +18,9 @@ const base: CalendarEvent = {
   mine: true,
   editable: true,
   busy: false,
+  occurrence: null,
+  repeat: null,
+  exception: false,
 };
 
 const local = (iso: string) => new Date(iso).toISOString();

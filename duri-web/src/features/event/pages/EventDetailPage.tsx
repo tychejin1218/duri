@@ -1,14 +1,17 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { format, parseISO } from 'date-fns';
-import { AlignLeft, CalendarDays, MapPin } from 'lucide-react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { AlignLeft, CalendarDays, MapPin, Repeat } from 'lucide-react';
+import { useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMyCouple } from '@/features/couple/hooks/useMyCouple';
 import { deleteEvent } from '@/features/event/apis/eventApi';
 import EventDot from '@/features/event/components/EventDot';
+import ScopeDialog from '@/features/event/components/ScopeDialog';
 import SubPageHeader from '@/features/event/components/SubPageHeader';
 import { eventsQueryKey, useEvent } from '@/features/event/hooks/useEvents';
-import { VISIBILITY_LABEL, type CalendarEvent } from '@/features/event/types/event';
+import { VISIBILITY_LABEL, type CalendarEvent, type EventScope } from '@/features/event/types/event';
 import { dayKey, eventTone } from '@/features/event/utils/calendar';
+import { describeRepeat, eventPath } from '@/features/event/utils/repeat';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -37,15 +40,17 @@ const formatWhen = (event: CalendarEvent) => {
 /** 일정 화면으로 돌아갈 때 보던 날짜 */
 const backToCalendar = (event?: CalendarEvent) => (event ? `/calendar?date=${event.startDate ?? dayKey(new Date(event.startAt))}` : '/calendar');
 
-/** 일정 상세 (/events/:id): 공개 범위, 날짜·시간, 장소, 메모. 고칠 수 있으면 수정·삭제 */
+/** 일정 상세 (/events/:id?occurrence=): 공개 범위, 날짜·시간, 반복, 장소, 메모. 고칠 수 있으면 수정·삭제 */
 const EventDetailPage = () => {
   const id = Number(useParams().id);
-  const { data: event, isError, error } = useEvent(id);
+  const [searchParams] = useSearchParams();
+  const { data: event, isError, error } = useEvent(id, searchParams.get('occurrence'));
+  const [scopeOpen, setScopeOpen] = useState(false);
   const { data: couple } = useMyCouple();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const remove = useMutation({
-    mutationFn: () => deleteEvent(id),
+    mutationFn: (scope?: EventScope) => deleteEvent(id, { scope, occurrence: event?.occurrence }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: eventsQueryKey });
       void navigate(backToCalendar(event), { replace: true });
@@ -91,6 +96,16 @@ const EventDetailPage = () => {
           <CalendarDays size={20} strokeWidth={1.7} className="mt-0.5 shrink-0 text-muted" aria-hidden />
           <dd>{formatWhen(event)}</dd>
         </div>
+        {event.repeat && (
+          <div className="flex gap-3">
+            <dt className="sr-only">반복</dt>
+            <Repeat size={20} strokeWidth={1.7} className="mt-0.5 shrink-0 text-muted" aria-hidden />
+            <dd>
+              {describeRepeat(event.repeat, event.startDate ?? dayKey(new Date(event.occurrence ?? event.startAt)))}
+              {event.exception && <span className="text-muted"> · 이 일정만 바뀜</span>}
+            </dd>
+          </div>
+        )}
         {event.location && (
           <div className="flex gap-3">
             <dt className="sr-only">장소</dt>
@@ -112,25 +127,41 @@ const EventDetailPage = () => {
       {event.editable && (
         <div className="flex gap-2">
           <Button asChild variant="outline" className="flex-1">
-            <Link to={`/events/${event.id}/edit`}>수정</Link>
+            <Link to={eventPath(event, '/edit')}>수정</Link>
           </Button>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="outline" className="flex-1">
+          {event.repeat ? (
+            <>
+              <Button variant="outline" className="flex-1" onClick={() => setScopeOpen(true)}>
                 삭제
               </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogTitle>일정을 삭제할까요?</AlertDialogTitle>
-              <AlertDialogDescription>
-                {event.visibility === 'SHARED' ? '우리 일정이라 두 사람 모두의 캘린더에서 사라져요.' : '삭제한 일정은 되돌릴 수 없어요.'}
-              </AlertDialogDescription>
-              <AlertDialogFooter>
-                <AlertDialogCancel>취소</AlertDialogCancel>
-                <AlertDialogAction onClick={() => remove.mutate()}>삭제</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+              <ScopeDialog
+                open={scopeOpen}
+                onOpenChange={setScopeOpen}
+                title="반복 일정 삭제"
+                confirmLabel="삭제"
+                allowThis
+                onConfirm={(scope) => remove.mutate(scope)}
+              />
+            </>
+          ) : (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="outline" className="flex-1">
+                  삭제
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogTitle>일정을 삭제할까요?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  {event.visibility === 'SHARED' ? '우리 일정이라 두 사람 모두의 캘린더에서 사라져요.' : '삭제한 일정은 되돌릴 수 없어요.'}
+                </AlertDialogDescription>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>취소</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => remove.mutate()}>삭제</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
         </div>
       )}
       {remove.isError && (

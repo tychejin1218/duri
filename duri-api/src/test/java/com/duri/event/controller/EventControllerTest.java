@@ -140,4 +140,60 @@ class EventControllerTest extends IntegrationTestSupport {
     mockMvc.perform(get("/events").param("from", RANGE_FROM).param("to", RANGE_TO))
         .andExpect(status().isUnauthorized());
   }
+
+  @Test
+  @DisplayName("반복 일정 - 회차로 펼친 목록, 회차 상세, 이 일정만 수정·삭제")
+  void recurringFlow() throws Exception {
+    String created = mockMvc.perform(post("/events")
+            .header(HttpHeaders.AUTHORIZATION, testUsers.bearer(minsu))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {"visibility":"SHARED","title":"요가","allDay":false,
+                 "startAt":"2026-12-03T10:00:00Z","endAt":"2026-12-03T11:00:00Z",
+                 "timezone":"Asia/Seoul","repeat":{"frequency":"WEEKLY","until":"2026-12-24"}}
+                """))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.repeat.frequency").value("WEEKLY"))
+        .andExpect(jsonPath("$.data.occurrence").value("2026-12-03T10:00:00Z"))
+        .andReturn().getResponse().getContentAsString();
+    Integer id = JsonPath.read(created, "$.data.id");
+
+    mockMvc.perform(get("/events").param("from", RANGE_FROM).param("to", RANGE_TO)
+            .header(HttpHeaders.AUTHORIZATION, testUsers.bearer(jieun)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.length()").value(4))
+        .andExpect(jsonPath("$.data[3].occurrence").value("2026-12-24T10:00:00Z"));
+
+    mockMvc.perform(patch("/events/{id}", id)
+            .param("scope", "THIS").param("occurrence", "2026-12-10T10:00:00Z")
+            .header(HttpHeaders.AUTHORIZATION, testUsers.bearer(jieun))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {"version":0,"visibility":"SHARED","title":"요가 쉬는 날","allDay":true,
+                 "startDate":"2026-12-10","endDate":"2026-12-10","timezone":"Asia/Seoul",
+                 "repeat":{"frequency":"WEEKLY","until":"2026-12-24"}}
+                """))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.exception").value(true))
+        .andExpect(jsonPath("$.data.version").value(1));
+
+    mockMvc.perform(get("/events/{id}", id).param("occurrence", "2026-12-10T10:00:00Z")
+            .header(HttpHeaders.AUTHORIZATION, testUsers.bearer(minsu)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.title").value("요가 쉬는 날"))
+        .andExpect(jsonPath("$.data.allDay").value(true));
+
+    mockMvc.perform(delete("/events/{id}", id)
+            .param("scope", "THIS").param("occurrence", "2026-12-17T10:00:00Z")
+            .header(HttpHeaders.AUTHORIZATION, testUsers.bearer(minsu)))
+        .andExpect(status().isOk());
+    mockMvc.perform(get("/events/{id}", id).param("occurrence", "2026-12-17T10:00:00Z")
+            .header(HttpHeaders.AUTHORIZATION, testUsers.bearer(minsu)))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.statusCode").value("EVENT_OCCURRENCE_NOT_FOUND"));
+    mockMvc.perform(get("/events").param("from", RANGE_FROM).param("to", RANGE_TO)
+            .header(HttpHeaders.AUTHORIZATION, testUsers.bearer(minsu)))
+        .andExpect(jsonPath("$.data.length()").value(3))
+        .andExpect(jsonPath("$.data[0].allDay").value(true));
+  }
 }

@@ -1,5 +1,5 @@
 import { format } from 'date-fns';
-import type { CalendarEvent, EventInput, EventVisibility } from '@/features/event/types/event';
+import type { CalendarEvent, EventInput, EventVisibility, RepeatFrequency } from '@/features/event/types/event';
 import { dayKey } from '@/features/event/utils/calendar';
 
 /** 폼 값. 날짜·시간은 브라우저 타임존 기준 문자열 */
@@ -13,6 +13,10 @@ export interface EventFormValues {
   endTime: string;
   location: string;
   description: string;
+  /** 반복 빈도, 'NONE' 이면 반복 안 함 */
+  repeat: RepeatFrequency | 'NONE';
+  /** 반복 종료 날짜 YYYY-MM-DD, 빈 문자열이면 끝없이 */
+  repeatUntil: string;
 }
 
 /** 새 일정 기본값: 선택한 날 10:00 – 11:00, 우리 일정 */
@@ -26,6 +30,8 @@ export const newEventValues = (date: string): EventFormValues => ({
   endTime: '11:00',
   location: '',
   description: '',
+  repeat: 'NONE',
+  repeatUntil: '',
 });
 
 /** 기존 일정을 폼 값으로 */
@@ -42,6 +48,8 @@ export const eventToValues = (event: CalendarEvent): EventFormValues => {
     endTime: event.allDay ? '11:00' : format(end, 'HH:mm'),
     location: event.location ?? '',
     description: event.description ?? '',
+    repeat: event.repeat?.frequency ?? 'NONE',
+    repeatUntil: event.repeat?.until ?? '',
   };
 };
 
@@ -55,6 +63,7 @@ export const valuesToInput = (values: EventFormValues): EventInput => {
     description: values.description.trim() || null,
     location: values.location.trim() || null,
     timezone: browserTimezone(),
+    repeat: values.repeat === 'NONE' ? null : { frequency: values.repeat, until: values.repeatUntil || null },
   };
   if (values.allDay) {
     return { ...common, allDay: true, startDate: values.startDate, endDate: values.endDate };
@@ -66,6 +75,10 @@ export const valuesToInput = (values: EventFormValues): EventInput => {
     endAt: new Date(`${values.endDate}T${values.endTime}`).toISOString(),
   };
 };
+
+/** 반복 종료 날짜가 시작 날짜보다 앞서는지 */
+export const isRepeatUntilBeforeStart = (values: EventFormValues) =>
+  values.repeat !== 'NONE' && values.repeatUntil !== '' && values.repeatUntil < values.startDate;
 
 /** 끝이 시작보다 앞서는지 */
 export const isEndBeforeStart = (values: EventFormValues) =>

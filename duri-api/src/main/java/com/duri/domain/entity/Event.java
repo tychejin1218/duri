@@ -11,6 +11,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Optional;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -21,6 +22,7 @@ import org.hibernate.annotations.SQLRestriction;
  *
  * <p>모든 일정은 커플에 속하고 {@code ownerId} 는 만든 사람이다. 공개 범위 규칙은 docs/spec.md "공개 범위".
  * 종일 일정은 {@code startDate}·{@code endDate}(끝 포함)가 기준이고 {@code startAt}·{@code endAt} 은 조회용 경계다.
+ * 반복 일정은 첫 회차 값을 저장하고 {@code rrule} 로 회차를 계산한다 (docs/spec.md "반복 일정").
  */
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -71,6 +73,15 @@ public class Event extends BaseAudit {
   @Column(name = "timezone", nullable = false, length = 50)
   private String timezone;
 
+  @Column(name = "rrule", length = 100)
+  private String rrule;
+
+  @Column(name = "recurrence_end_at")
+  private Instant recurrenceEndAt;
+
+  @Column(name = "exception_revision", nullable = false)
+  private int exceptionRevision;
+
   @Version
   @Column(name = "version", nullable = false)
   private Long version;
@@ -100,6 +111,52 @@ public class Event extends BaseAudit {
    */
   public void update(Content content, Times times) {
     apply(content, times);
+  }
+
+  /**
+   * 반복 규칙 변경
+   *
+   * @param rule            규칙 (null 이면 반복 안 함)
+   * @param recurrenceEndAt 마지막 회차가 끝나는 시각 (종료 없음이면 null)
+   */
+  public void changeRepeat(RepeatRule rule, Instant recurrenceEndAt) {
+    Optional<RepeatRule> repeat = Optional.ofNullable(rule);
+    this.rrule = repeat.map(RepeatRule::toRrule).orElse(null);
+    this.recurrenceEndAt = repeat.map(r -> recurrenceEndAt).orElse(null);
+  }
+
+  /**
+   * "이 일정만" 수정·삭제를 기록해 시리즈 version 을 올린다
+   */
+  public void touchExceptions() {
+    this.exceptionRevision++;
+  }
+
+  /**
+   * 반복 일정인지
+   *
+   * @return 반복이면 true
+   */
+  public boolean isRecurring() {
+    return rrule != null;
+  }
+
+  /**
+   * 반복 규칙
+   *
+   * @return 규칙 (반복 아니면 null)
+   */
+  public RepeatRule getRepeat() {
+    return RepeatRule.parse(rrule);
+  }
+
+  /**
+   * 저장된 시간 (반복이면 첫 회차)
+   *
+   * @return 시간
+   */
+  public Times times() {
+    return new Times(allDay, startAt, endAt, startDate, endDate, timezone);
   }
 
   private void apply(Content content, Times times) {

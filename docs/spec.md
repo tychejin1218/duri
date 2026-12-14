@@ -20,7 +20,7 @@
 | MVP | 커플 연결 | 초대 코드·링크로 1:1 연결, 사귄 날 입력, 연결 해제(유예 기간 후 공유 데이터 삭제) |
 | MVP | 우리 일정 / 내 일정 | 둘이 함께 편집하는 공동 일정 + 각자의 개인 일정을 한 화면에, 색으로 구분 |
 | MVP | 공개 범위 | 내 일정을 상대에게 전체 공개 / "바쁨"만 표시 / 비공개 |
-| MVP | 일정 CRUD + 반복 | 종일/시간 일정, 장소·메모, 매주·매월 반복, 월·주·일 뷰 |
+| MVP | 일정 CRUD + 반복 | 종일/시간 일정, 장소·메모, 매일·매주·매월·매년 반복, 월·주·일 뷰 |
 | MVP | 기념일·D-day | 사귄 날 기준 100일 단위·주년 자동 계산, 서로의 생일, 직접 추가, 홈 D-day |
 | MVP | 일정 댓글 + 실시간 | 일정별 댓글, 상대 변경이 새로고침 없이 반영 |
 | 2차 | 알림 | 기념일·일정 리마인더, "상대가 일정을 추가했어요" (웹 푸시) |
@@ -41,7 +41,7 @@
 | 마이그레이션 | Flyway |
 | 캐시/메시징 | Redis (캐시, Refresh Token, Pub/Sub) |
 | 실시간 | Spring WebSocket + STOMP |
-| 반복 규칙 | RFC 5545 RRULE + ical4j(또는 lib-recur) |
+| 반복 규칙 | RFC 5545 RRULE 부분 집합(FREQ, UNTIL)을 문자열로 저장, 회차 계산은 직접 구현(`EventRecurrence`) |
 | API 문서 | springdoc-openapi (Swagger UI) |
 | 테스트 | JUnit 5, Mockito, Testcontainers |
 | 프론트 | React 18+, TypeScript, Vite + PWA(vite-plugin-pwa) |
@@ -78,8 +78,8 @@ MySQL                    Redis
 | `users` | id, email, nickname, profile_image_url, birthday, provider, provider_id, timezone, color, created_at | 생일은 기념일로 자동 표시 |
 | `couple` | id, user_a_id, user_b_id, started_on, status(ACTIVE/DISCONNECTED), connected_at, disconnected_at | 한 사람은 ACTIVE 커플 1개만 |
 | `couple_invite` | id, inviter_id, code, expires_at, used_at | 6자리 코드, 24시간 만료 |
-| `event` | id, couple_id, owner_id, visibility(SHARED/PUBLIC/BUSY/PRIVATE), title, description, location, all_day, start_at, end_at, start_date, end_date, timezone, rrule, recurrence_until, version, deleted_at | SHARED = 공동 일정. 종일 일정은 start_date·end_date(끝 포함)가 기준, start_at·end_at 은 조회용 경계. rrule·recurrence_until 은 반복 단계에서 추가 |
-| `event_exception` | id, event_id, original_start_at, is_cancelled, title, start_at, end_at, ... | 반복 중 특정 회차만 수정·삭제 |
+| `event` | id, couple_id, owner_id, visibility(SHARED/PUBLIC/BUSY/PRIVATE), title, description, location, all_day, start_at, end_at, start_date, end_date, timezone, rrule, recurrence_end_at, exception_revision, version, deleted_at | SHARED = 공동 일정. 종일 일정은 start_date·end_date(끝 포함)가 기준, start_at·end_at 은 조회용 경계. 반복 일정은 첫 회차 값을 저장하고 rrule(`FREQ=WEEKLY;UNTIL=20270301`)과 마지막 회차 끝 시각(recurrence_end_at, 종료 없음이면 NULL)을 둔다. exception_revision 은 "이 일정만" 변경에도 시리즈 version 을 올리려고 둔다 |
+| `event_exception` | id, event_id, original_start_at, cancelled, title, description, location, all_day, start_at, end_at, start_date, end_date | 반복 중 특정 회차만 수정·삭제. 공개 범위·반복 규칙은 시리즈 단위 |
 | `event_comment` | id, event_id, user_id, content, created_at, deleted_at | |
 | `anniversary` | id, couple_id, created_by, title, date, repeat_yearly | 직접 추가한 기념일(CUSTOM)만 저장. AUTO(100일 단위·주년)와 BIRTHDAY 는 조회할 때 계산. 음력은 `is_lunar` 컬럼을 추가해 붙인다 |
 | `reminder` (2차) | id, target_type, target_id, user_id, minutes_before | |
@@ -106,10 +106,10 @@ ACTIVE 커플 보장: MySQL은 부분 유니크 인덱스가 없으므로 생성
 | POST | /couples/invites/{code}/accept | 초대 수락 → 커플 연결 |
 | GET / PATCH | /couples/me | 커플 정보(상대, 사귄 날, D-day, 없으면 data null) / 사귄 날 수정 |
 | DELETE | /couples/me | 연결 해제 |
-| GET | /events?from=&to= | 기간 내 일정(UTC Instant, 최대 62일, 공개 범위 적용, 반복 펼침은 반복 단계) |
+| GET | /events?from=&to= | 기간 내 일정(UTC Instant, 최대 62일, 공개 범위 적용, 반복 일정은 회차로 펼침) |
 | POST | /events | 일정 생성 |
-| GET | /events/{id} | 일정 상세 |
-| PATCH | /events/{id}?scope=THIS\|FOLLOWING\|ALL&occurrence= | 수정 (본문에 version, scope 는 반복 단계) |
+| GET | /events/{id}?occurrence= | 일정 상세 (반복 일정은 그 회차) |
+| PATCH | /events/{id}?scope=THIS\|FOLLOWING\|ALL&occurrence= | 수정 (본문에 version. scope·occurrence 는 반복 일정만) |
 | DELETE | /events/{id}?scope=&occurrence= | 삭제 |
 | GET / POST | /events/{id}/comments | 댓글 목록 / 작성 |
 | PATCH / DELETE | /comments/{id} | 댓글 수정 / 삭제 |
@@ -142,7 +142,16 @@ WebSocket 메시지:
 **반복 일정**
 - 회차를 미리 저장하지 않는다. `event.rrule`에 규칙만 저장하고, 조회 기간 안의 회차만 서버에서 계산.
 - "이 일정만" → `event_exception`에 기록. "이후 전체" → 기존 UNTIL을 자르고 새 event 생성.
-- 후보 조회: `start_at < :to AND (recurrence_until IS NULL OR recurrence_until >= :from)`.
+- 후보 조회: `start_at < :to AND (rrule IS NULL AND end_at > :from OR rrule IS NOT NULL AND (recurrence_end_at IS NULL OR recurrence_end_at > :from))`.
+- 빈도는 매일·매주·매월·매년, 종료는 없음 또는 날짜(UNTIL, 그 날 시작하는 회차까지 포함).
+- 매월 31일·매년 2월 29일처럼 그 달에 없는 날은 건너뛴다(RFC 5545). 기념일의 2월 28일 이동과 다르다.
+- 시간 일정은 일정 타임존의 벽시계 시각을 유지한다(서머타임에도 같은 시각).
+- 회차 식별자 `occurrence` 는 그 회차의 원래 시작 Instant. 예외로 시각을 옮겨도 바뀌지 않는다.
+- 수정·삭제 범위
+  - THIS: 예외 기록(수정 = 값 덮어쓰기, 삭제 = cancelled). 반복 규칙·공개 범위는 바꿀 수 없다(400 `EVENT_SCOPE_INVALID`).
+  - FOLLOWING: 첫 회차면 ALL 과 같다. 아니면 기존 시리즈 UNTIL 을 그 회차 전날로 자르고 그 뒤 예외를 지운 뒤, 수정이면 요청 값으로 새 시리즈를 만든다.
+  - ALL: 편집한 회차의 날짜 변화만큼 시리즈 시작을 옮긴다. 시각이나 규칙이 바뀌면 예외를 모두 지운다. 반복을 끄면 편집한 회차 값의 단일 일정이 된다.
+- 권한·낙관적 락은 시리즈 기준. "이 일정만" 수정·삭제도 시리즈 version 을 올린다.
 
 **타임존**
 - DB는 UTC(`DATETIME(6)` / `Instant`), 일정에 작성 타임존(`Asia/Seoul`) 저장.
@@ -174,7 +183,7 @@ WebSocket 메시지:
 - 기간 조회: `start_at < :to AND end_at > :from AND deleted_at IS NULL`, 최대 62일(`EVENT_RANGE_INVALID`). 끝이 시작보다 앞서면 `EVENT_TIME_INVALID`.
 - 수정은 본문에 받은 `version`이 다르면 409(`RESOURCE_CONFLICT`). 삭제는 논리 삭제.
 - 입력: 제목 1~100자(공백만 불가), 장소 100자, 메모 2000자.
-- 화면: 월간 캘린더는 직접 구현(date-fns). 날짜별 색 점(우리=`ink`, 나=`me`, 상대=`partner`)과 선택한 날 목록. 주·일 뷰는 반복 단계에서.
+- 화면: 월간 캘린더는 직접 구현(date-fns). 날짜별 색 점(우리=`ink`, 나=`me`, 상대=`partner`)과 선택한 날 목록. 주·일 뷰는 다음 단계.
 
 **기념일**
 - AUTO: 사귄 날이 1일. `N일` = 사귄 날 + (N−1)일(N = 100, 200, …), `N주년` = 사귄 날 + N년. 사귄 날이 없으면 없다.
@@ -191,7 +200,7 @@ WebSocket 메시지:
 - 수락 실패(없는 코드·만료·사용됨)는 사용자당 1시간 10회까지, 넘으면 429.
 - 커플 행은 `user_a_id`=작은 id, `user_b_id`=큰 id로 정규화. 수락할 때 두 사용자 행을 id 순서로 잠그고(`FOR UPDATE`) ACTIVE 커플이 없는지 확인한다.
 - 재연결: 같은 두 사람이 해제 후 30일 안에 다시 연결하면 이전 커플을 ACTIVE로 되살려 사귄 날 등 공유 데이터를 복구한다. 30일이 지나면 새 커플.
-- 해제 30일 후 그 커플의 일정(개인 일정 포함)·기념일을 매일 04:00 UTC 스케줄러가 물리 삭제한다. 재연결 복구 기간과 같은 기준이다. 서버를 여러 대로 늘리면 ShedLock 을 붙인다. 기념일·댓글이 생기면 같은 작업에 더한다.
+- 해제 30일 후 그 커플의 일정(개인 일정 포함)·회차 예외·기념일을 매일 04:00 UTC 스케줄러가 물리 삭제한다. 재연결 복구 기간과 같은 기준이다. 서버를 여러 대로 늘리면 ShedLock 을 붙인다. 기념일·댓글이 생기면 같은 작업에 더한다.
 - 커플이 없으면 FE는 탭 화면 대신 커플 연결 화면을 보여준다. 상대가 수락했는지는 연결 화면에서 `GET /couples/me`를 3초 간격으로 조회해 알아챈다(실시간은 3단계 WebSocket).
 
 **알림 (2차)**

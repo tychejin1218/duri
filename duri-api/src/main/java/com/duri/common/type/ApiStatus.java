@@ -59,6 +59,9 @@ public enum ApiStatus {
   EVENT_FORBIDDEN(HttpStatus.FORBIDDEN, "이 일정을 수정할 수 없습니다."),
   EVENT_TIME_INVALID(HttpStatus.BAD_REQUEST, "끝 시각이 시작 시각보다 앞설 수 없습니다."),
   EVENT_RANGE_INVALID(HttpStatus.BAD_REQUEST, "조회 기간이 올바르지 않습니다. 최대 62일까지 조회할 수 있습니다."),
+  EVENT_OCCURRENCE_NOT_FOUND(HttpStatus.NOT_FOUND, "반복 일정에 그 회차가 없습니다."),
+  EVENT_SCOPE_INVALID(HttpStatus.BAD_REQUEST, "이 일정만 바꿀 때는 반복 규칙과 공개 범위를 바꿀 수 없습니다."),
+  EVENT_REPEAT_INVALID(HttpStatus.BAD_REQUEST, "반복 종료 날짜는 시작 날짜보다 앞설 수 없습니다."),
 
   // 기념일
   ANNIVERSARY_NOT_FOUND(HttpStatus.NOT_FOUND, "기념일을 찾을 수 없습니다."),

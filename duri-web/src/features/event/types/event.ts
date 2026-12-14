@@ -1,6 +1,18 @@
 /** 공개 범위 (duri-api EventVisibility) */
 export type EventVisibility = 'SHARED' | 'PUBLIC' | 'BUSY' | 'PRIVATE';
 
+/** 반복 빈도 (duri-api RepeatFrequency) */
+export type RepeatFrequency = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
+
+/** 반복 규칙. until 은 YYYY-MM-DD (그 날 시작하는 회차까지 포함), 없으면 끝없이 */
+export interface EventRepeat {
+  frequency: RepeatFrequency;
+  until: string | null;
+}
+
+/** 반복 일정 수정·삭제 범위 (duri-api EventScope) */
+export type EventScope = 'THIS' | 'FOLLOWING' | 'ALL';
+
 /** 일정 응답 (duri-api EventDto.EventResponse). 상대의 BUSY 일정은 title·location·description 이 null */
 export interface CalendarEvent {
   id: number;
@@ -23,6 +35,11 @@ export interface CalendarEvent {
   mine: boolean;
   editable: boolean;
   busy: boolean;
+  /** 반복 일정 회차의 원래 시작 (UTC ISO). 반복 아니면 null */
+  occurrence: string | null;
+  repeat: EventRepeat | null;
+  /** "이 일정만" 바뀐 회차인지 */
+  exception: boolean;
 }
 
 /** 일정 생성 요청. 시간 일정은 startAt·endAt, 종일 일정은 startDate·endDate */
@@ -37,6 +54,7 @@ export interface EventInput {
   startDate?: string;
   endDate?: string;
   timezone: string;
+  repeat: EventRepeat | null;
 }
 
 export const VISIBILITY_LABEL: Record<EventVisibility, string> = {

@@ -2,7 +2,11 @@ package com.duri.event.dto;
 
 import com.duri.domain.entity.Event;
 import com.duri.domain.entity.EventVisibility;
+import com.duri.domain.entity.RepeatFrequency;
+import com.duri.domain.entity.RepeatRule;
+import com.duri.event.service.EventRecurrence;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -13,6 +17,37 @@ import java.time.LocalDate;
  * 일정 DTO
  */
 public class EventDto {
+
+  /**
+   * 반복 규칙
+   *
+   * @param frequency 빈도
+   * @param until     종료 날짜 (이 날 시작하는 회차까지 포함, 없으면 끝없이)
+   */
+  @Schema(description = "반복 규칙")
+  public record Repeat(
+      @Schema(description = "빈도", example = "WEEKLY") @NotNull RepeatFrequency frequency,
+      @Schema(description = "종료 날짜 (포함, 없으면 끝없이)", example = "2027-03-01") LocalDate until) {
+
+    /**
+     * 도메인 규칙으로
+     *
+     * @return 규칙
+     */
+    public RepeatRule toRule() {
+      return new RepeatRule(frequency, until);
+    }
+
+    /**
+     * 도메인 규칙을 응답으로
+     *
+     * @param rule 규칙 (null 가능)
+     * @return 응답 (반복 아니면 null)
+     */
+    public static Repeat from(RepeatRule rule) {
+      return rule == null ? null : new Repeat(rule.frequency(), rule.until());
+    }
+  }
 
   /**
    * 일정 생성 요청
@@ -29,6 +64,7 @@ public class EventDto {
    * @param startDate   시작일 (종일 일정)
    * @param endDate     끝 날짜, 포함 (종일 일정)
    * @param timezone    작성 타임존
+   * @param repeat      반복 규칙 (없으면 반복 안 함)
    */
   @Schema(description = "일정 생성 요청")
   public record CreateRequest(
@@ -42,7 +78,8 @@ public class EventDto {
       @Schema(description = "시작일 (종일 일정)", example = "2026-12-24") LocalDate startDate,
       @Schema(description = "끝 날짜, 포함 (종일 일정)", example = "2026-12-25") LocalDate endDate,
       @Schema(description = "작성 타임존", example = "Asia/Seoul") @NotBlank @Size(max = 50)
-      String timezone) {
+      String timezone,
+      @Schema(description = "반복 규칙 (없으면 반복 안 함)") @Valid Repeat repeat) {
   }
 
   /**
@@ -59,6 +96,7 @@ public class EventDto {
    * @param startDate   시작일 (종일 일정)
    * @param endDate     끝 날짜, 포함 (종일 일정)
    * @param timezone    작성 타임존
+   * @param repeat      반복 규칙 (없으면 반복 안 함)
    */
   @Schema(description = "일정 수정 요청")
   public record UpdateRequest(
@@ -72,7 +110,8 @@ public class EventDto {
       @Schema(description = "끝 (시간 일정, UTC)") Instant endAt,
       @Schema(description = "시작일 (종일 일정)") LocalDate startDate,
       @Schema(description = "끝 날짜, 포함 (종일 일정)") LocalDate endDate,
-      @Schema(description = "작성 타임존") @NotBlank @Size(max = 50) String timezone) {
+      @Schema(description = "작성 타임존") @NotBlank @Size(max = 50) String timezone,
+      @Schema(description = "반복 규칙 (없으면 반복 안 함)") @Valid Repeat repeat) {
 
     /**
      * 생성 요청과 같은 모양으로
@@ -81,7 +120,7 @@ public class EventDto {
      */
     public CreateRequest toCreateRequest() {
       return new CreateRequest(visibility, title, description, location, allDay, startAt, endAt,
-          startDate, endDate, timezone);
+          startDate, endDate, timezone, repeat);
     }
   }
 
@@ -104,6 +143,9 @@ public class EventDto {
    * @param mine        내가 만든 일정인지
    * @param editable    내가 고치거나 지울 수 있는지
    * @param busy        제목 등이 가려진 바쁨 일정인지
+   * @param occurrence  반복 일정 회차의 원래 시작 (반복 아니면 null)
+   * @param repeat      반복 규칙 (반복 아니면 null)
+   * @param exception   "이 일정만" 바뀐 회차인지
    */
   @Schema(description = "일정 응답")
   public record EventResponse(
@@ -122,7 +164,10 @@ public class EventDto {
       @Schema(description = "버전") Long version,
       @Schema(description = "내가 만든 일정인지") boolean mine,
       @Schema(description = "내가 고치거나 지울 수 있는지") boolean editable,
-      @Schema(description = "제목 등이 가려진 바쁨 일정인지") boolean busy) {
+      @Schema(description = "제목 등이 가려진 바쁨 일정인지") boolean busy,
+      @Schema(description = "반복 일정 회차의 원래 시작 (반복 아니면 null)") Instant occurrence,
+      @Schema(description = "반복 규칙 (반복 아니면 null)") Repeat repeat,
+      @Schema(description = "\"이 일정만\" 바뀐 회차인지") boolean exception) {
 
     /**
      * 보는 사람 기준 응답 (상대의 BUSY 일정은 제목·장소·메모를 가린다)
@@ -132,24 +177,41 @@ public class EventDto {
      * @return 일정 응답
      */
     public static EventResponse from(Event event, Long viewerId) {
+      return of(event, EventRecurrence.Occurrence.single(event), viewerId);
+    }
+
+    /**
+     * 회차 하나의 응답 (공개 범위·권한은 시리즈 기준)
+     *
+     * @param event      시리즈 일정
+     * @param occurrence 회차
+     * @param viewerId   보는 사용자 번호
+     * @return 일정 응답
+     */
+    public static EventResponse of(Event event, EventRecurrence.Occurrence occurrence,
+        Long viewerId) {
       boolean busy = event.isBusyFor(viewerId);
+      Event.Times times = occurrence.times();
       return new EventResponse(
           event.getId(),
           event.getOwnerId(),
           event.getVisibility(),
-          busy ? null : event.getTitle(),
-          busy ? null : event.getDescription(),
-          busy ? null : event.getLocation(),
-          event.isAllDay(),
-          event.getStartAt(),
-          event.getEndAt(),
-          event.getStartDate(),
-          event.getEndDate(),
+          busy ? null : occurrence.title(),
+          busy ? null : occurrence.description(),
+          busy ? null : occurrence.location(),
+          times.allDay(),
+          times.startAt(),
+          times.endAt(),
+          times.startDate(),
+          times.endDate(),
           event.getTimezone(),
           event.getVersion(),
           event.isOwnedBy(viewerId),
           event.isEditableBy(viewerId),
-          busy);
+          busy,
+          occurrence.original(),
+          Repeat.from(event.getRepeat()),
+          occurrence.exception());
     }
   }
 }

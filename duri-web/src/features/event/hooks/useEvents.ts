@@ -11,10 +11,10 @@ export const useEvents = (from: Date, to: Date) =>
     queryFn: () => getEvents(from, to),
   });
 
-/** 일정 상세 */
-export const useEvent = (id: number) =>
+/** 일정 상세 (반복 일정은 occurrence 회차) */
+export const useEvent = (id: number, occurrence?: string | null) =>
   useQuery({
-    queryKey: [...eventsQueryKey, 'detail', id],
-    queryFn: () => getEvent(id),
+    queryKey: [...eventsQueryKey, 'detail', id, occurrence ?? null],
+    queryFn: () => getEvent(id, occurrence),
     enabled: Number.isFinite(id),
   });

@@ -53,13 +53,13 @@ class EventServiceTest extends IntegrationTestSupport {
 
   private static EventDto.CreateRequest timed(EventVisibility visibility, String title) {
     return new EventDto.CreateRequest(visibility, title, "메모", "성수동", false,
-        START, START.plus(2, ChronoUnit.HOURS), null, null, "Asia/Seoul");
+        START, START.plus(2, ChronoUnit.HOURS), null, null, "Asia/Seoul", null);
   }
 
   private static EventDto.UpdateRequest updateOf(EventDto.EventResponse event,
       EventVisibility visibility, String title) {
     return new EventDto.UpdateRequest(event.version(), visibility, title, null, null, false,
-        event.startAt(), event.endAt(), null, null, "Asia/Seoul");
+        event.startAt(), event.endAt(), null, null, "Asia/Seoul", null);
   }
 
   private EventDto.EventResponse create(User owner, EventVisibility visibility) {
@@ -85,7 +85,7 @@ class EventServiceTest extends IntegrationTestSupport {
   void insertEvent_allDay() {
     EventDto.EventResponse event = eventService.insertEvent(minsu.getId(),
         new EventDto.CreateRequest(EventVisibility.PUBLIC, "여행", null, " ", true, null, null,
-            LocalDate.of(2026, 12, 24), LocalDate.of(2026, 12, 25), "Asia/Seoul"));
+            LocalDate.of(2026, 12, 24), LocalDate.of(2026, 12, 25), "Asia/Seoul", null));
 
     assertThat(event.startAt()).isEqualTo(Instant.parse("2026-12-23T15:00:00Z"));
     assertThat(event.endAt()).isEqualTo(Instant.parse("2026-12-25T15:00:00Z"));
@@ -99,11 +99,11 @@ class EventServiceTest extends IntegrationTestSupport {
   void insertEvent_invalidTimes() {
     Long userId = minsu.getId();
     EventDto.CreateRequest reversed = new EventDto.CreateRequest(EventVisibility.SHARED, "a",
-        null, null, false, START, START.minusSeconds(1), null, null, "Asia/Seoul");
+        null, null, false, START, START.minusSeconds(1), null, null, "Asia/Seoul", null);
     EventDto.CreateRequest missingDate = new EventDto.CreateRequest(EventVisibility.SHARED, "a",
-        null, null, true, null, null, LocalDate.of(2026, 12, 24), null, "Asia/Seoul");
+        null, null, true, null, null, LocalDate.of(2026, 12, 24), null, "Asia/Seoul", null);
     EventDto.CreateRequest badZone = new EventDto.CreateRequest(EventVisibility.SHARED, "a",
-        null, null, false, START, START, null, null, "Mars/Base");
+        null, null, false, START, START, null, null, "Mars/Base", null);
 
     assertThatThrownBy(() -> eventService.insertEvent(userId, reversed))
         .satisfies(e -> assertThat(statusOf(e)).isEqualTo(ApiStatus.EVENT_TIME_INVALID));
@@ -188,10 +188,11 @@ class EventServiceTest extends IntegrationTestSupport {
         coupleService.issueInvite(stranger.getId()).code());
     Long sharedId = create(minsu, EventVisibility.SHARED).id();
 
-    assertThat(eventService.getEvent(minsu.getId(), privateId).title()).isEqualTo("PRIVATE 일정");
-    assertThatThrownBy(() -> eventService.getEvent(jieun.getId(), privateId))
+    assertThat(eventService.getEvent(minsu.getId(), privateId, null).title())
+        .isEqualTo("PRIVATE 일정");
+    assertThatThrownBy(() -> eventService.getEvent(jieun.getId(), privateId, null))
         .satisfies(e -> assertThat(statusOf(e)).isEqualTo(ApiStatus.EVENT_NOT_FOUND));
-    assertThatThrownBy(() -> eventService.getEvent(stranger.getId(), sharedId))
+    assertThatThrownBy(() -> eventService.getEvent(stranger.getId(), sharedId, null))
         .satisfies(e -> assertThat(statusOf(e)).isEqualTo(ApiStatus.EVENT_NOT_FOUND));
   }
 
@@ -201,13 +202,14 @@ class EventServiceTest extends IntegrationTestSupport {
     EventDto.EventResponse shared = create(minsu, EventVisibility.SHARED);
 
     EventDto.EventResponse updated = eventService.updateEvent(jieun.getId(), shared.id(),
-        updateOf(shared, EventVisibility.SHARED, "바뀐 제목"));
+        null, null, updateOf(shared, EventVisibility.SHARED, "바뀐 제목"));
 
     assertThat(updated.title()).isEqualTo("바뀐 제목");
     assertThat(updated.version()).isEqualTo(shared.version() + 1);
     assertThat(updated.mine()).isFalse();
     EventDto.UpdateRequest toPrivate = updateOf(updated, EventVisibility.PRIVATE, "숨김");
-    assertThatThrownBy(() -> eventService.updateEvent(jieun.getId(), shared.id(), toPrivate))
+    assertThatThrownBy(() -> eventService.updateEvent(jieun.getId(), shared.id(), null, null,
+        toPrivate))
         .satisfies(e -> assertThat(statusOf(e)).isEqualTo(ApiStatus.EVENT_FORBIDDEN));
   }
 
@@ -219,9 +221,10 @@ class EventServiceTest extends IntegrationTestSupport {
     Long partnerId = jieun.getId();
     EventDto.UpdateRequest request = updateOf(publicEvent, EventVisibility.PUBLIC, "a");
 
-    assertThatThrownBy(() -> eventService.updateEvent(partnerId, publicEvent.id(), request))
+    assertThatThrownBy(() -> eventService.updateEvent(partnerId, publicEvent.id(), null, null,
+        request))
         .satisfies(e -> assertThat(statusOf(e)).isEqualTo(ApiStatus.EVENT_FORBIDDEN));
-    assertThatThrownBy(() -> eventService.deleteEvent(partnerId, busyEvent.id()))
+    assertThatThrownBy(() -> eventService.deleteEvent(partnerId, busyEvent.id(), null, null))
         .satisfies(e -> assertThat(statusOf(e)).isEqualTo(ApiStatus.EVENT_FORBIDDEN));
   }
 
@@ -230,7 +233,7 @@ class EventServiceTest extends IntegrationTestSupport {
   void updateEvent_ownerChangesVisibility() {
     EventDto.EventResponse event = create(minsu, EventVisibility.PUBLIC);
 
-    eventService.updateEvent(minsu.getId(), event.id(),
+    eventService.updateEvent(minsu.getId(), event.id(), null, null,
         updateOf(event, EventVisibility.PRIVATE, "비밀"));
 
     assertThat(eventService.getEventList(jieun.getId(), FROM, TO)).isEmpty();
@@ -240,11 +243,12 @@ class EventServiceTest extends IntegrationTestSupport {
   @DisplayName("수정 - 읽어 온 버전이 다르면 409")
   void updateEvent_versionConflict() {
     EventDto.EventResponse shared = create(minsu, EventVisibility.SHARED);
-    eventService.updateEvent(minsu.getId(), shared.id(),
+    eventService.updateEvent(minsu.getId(), shared.id(), null, null,
         updateOf(shared, EventVisibility.SHARED, "먼저 고침"));
     EventDto.UpdateRequest stale = updateOf(shared, EventVisibility.SHARED, "나중에 고침");
 
-    assertThatThrownBy(() -> eventService.updateEvent(jieun.getId(), shared.id(), stale))
+    assertThatThrownBy(() -> eventService.updateEvent(jieun.getId(), shared.id(), null, null,
+        stale))
         .satisfies(e -> assertThat(statusOf(e)).isEqualTo(ApiStatus.RESOURCE_CONFLICT));
   }
 
@@ -253,10 +257,10 @@ class EventServiceTest extends IntegrationTestSupport {
   void deleteEvent_shared() {
     EventDto.EventResponse shared = create(minsu, EventVisibility.SHARED);
 
-    eventService.deleteEvent(jieun.getId(), shared.id());
+    eventService.deleteEvent(jieun.getId(), shared.id(), null, null);
 
     assertThat(eventService.getEventList(minsu.getId(), FROM, TO)).isEmpty();
-    assertThatThrownBy(() -> eventService.getEvent(minsu.getId(), shared.id()))
+    assertThatThrownBy(() -> eventService.getEvent(minsu.getId(), shared.id(), null))
         .satisfies(e -> assertThat(statusOf(e)).isEqualTo(ApiStatus.EVENT_NOT_FOUND));
   }
 }

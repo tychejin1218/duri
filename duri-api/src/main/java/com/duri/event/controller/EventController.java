@@ -1,6 +1,7 @@
 package com.duri.event.controller;
 
 import com.duri.common.response.BaseResponse;
+import com.duri.domain.entity.EventScope;
 import com.duri.event.dto.EventDto;
 import com.duri.event.service.EventService;
 import jakarta.validation.Valid;
@@ -39,8 +40,8 @@ public class EventController implements EventControllerDocs {
   @Override
   @GetMapping("/{id}")
   public BaseResponse<EventDto.EventResponse> getEvent(@AuthenticationPrincipal Long userId,
-      @PathVariable Long id) {
-    return BaseResponse.ok(eventService.getEvent(userId, id));
+      @PathVariable Long id, @RequestParam(required = false) Instant occurrence) {
+    return BaseResponse.ok(eventService.getEvent(userId, id, occurrence));
   }
 
   @Override
@@ -53,15 +54,18 @@ public class EventController implements EventControllerDocs {
   @Override
   @PatchMapping("/{id}")
   public BaseResponse<EventDto.EventResponse> updateEvent(@AuthenticationPrincipal Long userId,
-      @PathVariable Long id, @RequestBody @Valid EventDto.UpdateRequest request) {
-    return BaseResponse.ok(eventService.updateEvent(userId, id, request));
+      @PathVariable Long id, @RequestParam(required = false) EventScope scope,
+      @RequestParam(required = false) Instant occurrence,
+      @RequestBody @Valid EventDto.UpdateRequest request) {
+    return BaseResponse.ok(eventService.updateEvent(userId, id, scope, occurrence, request));
   }
 
   @Override
   @DeleteMapping("/{id}")
   public BaseResponse<Void> deleteEvent(@AuthenticationPrincipal Long userId,
-      @PathVariable Long id) {
-    eventService.deleteEvent(userId, id);
+      @PathVariable Long id, @RequestParam(required = false) EventScope scope,
+      @RequestParam(required = false) Instant occurrence) {
+    eventService.deleteEvent(userId, id, scope, occurrence);
     return BaseResponse.ok();
   }
 }

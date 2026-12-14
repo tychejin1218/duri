@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
+import RepeatChips from '@/features/event/components/RepeatChips';
 import VisibilityChips from '@/features/event/components/VisibilityChips';
 import type { EventInput } from '@/features/event/types/event';
-import { isEndBeforeStart, valuesToInput, type EventFormValues } from '@/features/event/utils/eventForm';
+import { isEndBeforeStart, isRepeatUntilBeforeStart, valuesToInput, type EventFormValues } from '@/features/event/utils/eventForm';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
@@ -29,7 +30,8 @@ const EventForm = ({ initial, canChangeVisibility, submitting, errorMessage, onS
   const changeStartDate = (startDate: string) => setValues((prev) => ({ ...prev, startDate, endDate: prev.endDate < startDate ? startDate : prev.endDate }));
 
   const endBeforeStart = isEndBeforeStart(values);
-  const canSubmit = values.title.trim().length > 0 && values.startDate && values.endDate && !endBeforeStart && !submitting;
+  const untilBeforeStart = isRepeatUntilBeforeStart(values);
+  const canSubmit = values.title.trim().length > 0 && values.startDate && values.endDate && !endBeforeStart && !untilBeforeStart && !submitting;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -97,6 +99,25 @@ const EventForm = ({ initial, canChangeVisibility, submitting, errorMessage, onS
           </div>
           {endBeforeStart && <p className="text-xs text-partner">끝이 시작보다 앞설 수 없어요.</p>}
         </div>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <span className="text-sm font-medium">반복</span>
+        <RepeatChips value={values.repeat} onChange={(value) => set('repeat', value)} />
+        {values.repeat !== 'NONE' && (
+          <div className="flex flex-col gap-2 pt-1">
+            <Label htmlFor="event-repeat-until">종료 날짜 (비우면 계속)</Label>
+            <Input
+              id="event-repeat-until"
+              type="date"
+              min={values.startDate}
+              value={values.repeatUntil}
+              aria-invalid={untilBeforeStart}
+              onChange={(e) => set('repeatUntil', e.target.value)}
+            />
+            {untilBeforeStart && <p className="text-xs text-partner">종료 날짜는 시작보다 앞설 수 없어요.</p>}
+          </div>
+        )}
       </div>
 
       <div className="flex flex-col gap-2">

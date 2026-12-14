@@ -24,6 +24,9 @@ const event = (overrides: Partial<CalendarEvent>): CalendarEvent => ({
   mine: true,
   editable: true,
   busy: false,
+  occurrence: null,
+  repeat: null,
+  exception: false,
   ...overrides,
 });
 

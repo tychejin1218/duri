@@ -3,6 +3,7 @@ package com.duri.couple.service;
 import com.duri.domain.entity.Couple;
 import com.duri.domain.repository.AnniversaryRepository;
 import com.duri.domain.repository.CoupleRepository;
+import com.duri.domain.repository.EventExceptionRepository;
 import com.duri.domain.repository.EventRepository;
 import java.time.Clock;
 import java.time.Instant;
@@ -16,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 연결 해제 후 재연결 유예(30일)가 끝난 커플의 공유 데이터 삭제
  *
- * <p>일정과 직접 추가한 기념일을 지운다. 댓글이 생기면 여기에 더한다.
+ * <p>일정·회차 예외와 직접 추가한 기념일을 지운다. 댓글이 생기면 여기에 더한다.
  */
 @Slf4j
 @Service
@@ -25,6 +26,7 @@ public class CoupleDataPurgeService {
 
   private final CoupleRepository coupleRepository;
   private final EventRepository eventRepository;
+  private final EventExceptionRepository eventExceptionRepository;
   private final AnniversaryRepository anniversaryRepository;
   private final Clock clock;
 
@@ -51,7 +53,9 @@ public class CoupleDataPurgeService {
     if (coupleIds.isEmpty()) {
       return 0;
     }
-    return eventRepository.deleteAllByCoupleIdIn(coupleIds)
+    // 예외가 일정을 참조하므로 먼저 지운다
+    return eventExceptionRepository.deleteAllByCoupleIdIn(coupleIds)
+        + eventRepository.deleteAllByCoupleIdIn(coupleIds)
         + anniversaryRepository.deleteAllByCoupleIdIn(coupleIds);
   }
 }

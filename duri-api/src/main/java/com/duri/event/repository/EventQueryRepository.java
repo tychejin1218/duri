@@ -34,7 +34,10 @@ public class EventQueryRepository {
         .where(
             event.coupleId.eq(coupleId),
             event.startAt.lt(to),
-            event.endAt.gt(from),
+            // 반복 아닌 일정은 끝이 기간 뒤, 반복 일정은 마지막 회차 끝이 기간 뒤(또는 종료 없음)
+            event.rrule.isNull().and(event.endAt.gt(from))
+                .or(event.rrule.isNotNull().and(
+                    event.recurrenceEndAt.isNull().or(event.recurrenceEndAt.gt(from)))),
             event.ownerId.eq(viewerId).or(event.visibility.ne(EventVisibility.PRIVATE)))
         .orderBy(event.allDay.desc(), event.startAt.asc(), event.id.asc())
         .fetch();
