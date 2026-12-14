@@ -27,4 +27,4 @@ export const couple: Couple = {
 };
 
 /** 테스트 기본 응답: 로그인한 사용자가 커플로 연결된 상태. 테스트마다 server.use(...) 로 덮어쓴다 */
-export const defaultHandlers = [http.get('/api/users/me', () => ok(me)), http.get('/api/couples/me', () => ok(couple))];
+export const defaultHandlers = [http.get('/api/users/me', () => ok(me)), http.get('/api/couples/me', () => ok(couple)), http.get('/api/events', () => ok([]))];

@@ -78,7 +78,7 @@ MySQL                    Redis
 | `users` | id, email, nickname, profile_image_url, birthday, provider, provider_id, timezone, color, created_at | 생일은 기념일로 자동 표시 |
 | `couple` | id, user_a_id, user_b_id, started_on, status(ACTIVE/DISCONNECTED), connected_at, disconnected_at | 한 사람은 ACTIVE 커플 1개만 |
 | `couple_invite` | id, inviter_id, code, expires_at, used_at | 6자리 코드, 24시간 만료 |
-| `event` | id, owner_id, couple_id, visibility(SHARED/PUBLIC/BUSY/PRIVATE), title, description, location, start_at, end_at, all_day, timezone, rrule, recurrence_until, version, deleted_at | SHARED = 공동 일정 |
+| `event` | id, couple_id, owner_id, visibility(SHARED/PUBLIC/BUSY/PRIVATE), title, description, location, all_day, start_at, end_at, start_date, end_date, timezone, rrule, recurrence_until, version, deleted_at | SHARED = 공동 일정. 종일 일정은 start_date·end_date(끝 포함)가 기준, start_at·end_at 은 조회용 경계. rrule·recurrence_until 은 반복 단계에서 추가 |
 | `event_exception` | id, event_id, original_start_at, is_cancelled, title, start_at, end_at, ... | 반복 중 특정 회차만 수정·삭제 |
 | `event_comment` | id, event_id, user_id, content, created_at, deleted_at | |
 | `anniversary` | id, couple_id, title, date, type(AUTO/BIRTHDAY/CUSTOM), repeat_yearly, is_lunar | AUTO는 저장 없이 계산 가능 |
@@ -106,10 +106,10 @@ ACTIVE 커플 보장: MySQL은 부분 유니크 인덱스가 없으므로 생성
 | POST | /couples/invites/{code}/accept | 초대 수락 → 커플 연결 |
 | GET / PATCH | /couples/me | 커플 정보(상대, 사귄 날, D-day, 없으면 data null) / 사귄 날 수정 |
 | DELETE | /couples/me | 연결 해제 |
-| GET | /events?from=&to= | 기간 내 일정(반복 펼침, 공개 범위 적용) |
+| GET | /events?from=&to= | 기간 내 일정(UTC Instant, 최대 62일, 공개 범위 적용, 반복 펼침은 반복 단계) |
 | POST | /events | 일정 생성 |
 | GET | /events/{id} | 일정 상세 |
-| PATCH | /events/{id}?scope=THIS\|FOLLOWING\|ALL&occurrence= | 수정 |
+| PATCH | /events/{id}?scope=THIS\|FOLLOWING\|ALL&occurrence= | 수정 (본문에 version, scope 는 반복 단계) |
 | DELETE | /events/{id}?scope=&occurrence= | 삭제 |
 | GET / POST | /events/{id}/comments | 댓글 목록 / 작성 |
 | PATCH / DELETE | /comments/{id} | 댓글 수정 / 삭제 |
@@ -162,10 +162,19 @@ WebSocket 메시지:
 | BUSY | 조회·수정·삭제 | 시간만 "바쁨" |
 | PRIVATE | 조회·수정·삭제 | 안 보임 |
 
-- 필터는 반드시 서버에서. BUSY는 DTO에서 제목·장소·메모 제거.
+- 필터는 반드시 서버에서. BUSY는 DTO에서 제목·장소·메모 제거(`busy: true`). 상대의 PRIVATE 일정은 목록에서 빠지고 상세는 404(`EVENT_NOT_FOUND`)라 존재도 알 수 없다.
+- 공개 범위를 바꾸는 건 작성자만 한다. 상대가 SHARED 일정을 고치면서 visibility 를 바꾸면 403(`EVENT_FORBIDDEN`).
 - 초대 수락 시 두 사람 모두 ACTIVE 커플이 없는지 트랜잭션 안에서 확인(생성 컬럼 유니크 인덱스로 이중 보장).
 - 연결 해제 시 공동 데이터 30일 보관 후 삭제, 그 사이 재연결하면 복구.
 - D-day는 사귄 날을 1일로 계산. 100일 단위·주년은 서버에서 생성. 음력 생일은 변환 라이브러리 필요.
+
+**일정**
+- 모든 일정은 커플(`couple_id`)에 속하고 `owner_id`는 만든 사람이다. ACTIVE 커플이 없으면 일정 API 는 `COUPLE_NOT_FOUND`.
+- 시간 일정: `startAt`·`endAt`(UTC Instant) + `timezone`. 종일 일정: `startDate`·`endDate`(끝 날짜 포함)를 받고, 조회용 `start_at`·`end_at`은 일정 timezone 의 시작일 0시 ~ 끝 다음날 0시로 계산해 함께 저장한다.
+- 기간 조회: `start_at < :to AND end_at > :from AND deleted_at IS NULL`, 최대 62일(`EVENT_RANGE_INVALID`). 끝이 시작보다 앞서면 `EVENT_TIME_INVALID`.
+- 수정은 본문에 받은 `version`이 다르면 409(`RESOURCE_CONFLICT`). 삭제는 논리 삭제.
+- 입력: 제목 1~100자(공백만 불가), 장소 100자, 메모 2000자.
+- 화면: 월간 캘린더는 직접 구현(date-fns). 날짜별 색 점(우리=`ink`, 나=`me`, 상대=`partner`)과 선택한 날 목록. 주·일 뷰는 반복 단계에서.
 
 **커플 연결**
 - 초대 코드: 영문 대문자+숫자 6자리(헷갈리는 0 O 1 I L 제외), 24시간 만료. 발급은 멱등이라 유효한 내 코드가 있으면 그대로 준다. 연결되면 두 사람의 열린 코드는 모두 사용 처리.
@@ -173,7 +182,7 @@ WebSocket 메시지:
 - 수락 실패(없는 코드·만료·사용됨)는 사용자당 1시간 10회까지, 넘으면 429.
 - 커플 행은 `user_a_id`=작은 id, `user_b_id`=큰 id로 정규화. 수락할 때 두 사용자 행을 id 순서로 잠그고(`FOR UPDATE`) ACTIVE 커플이 없는지 확인한다.
 - 재연결: 같은 두 사람이 해제 후 30일 안에 다시 연결하면 이전 커플을 ACTIVE로 되살려 사귄 날 등 공유 데이터를 복구한다. 30일이 지나면 새 커플.
-- 해제 30일 후 공유 데이터 삭제는 일정·기념일 단계에서 스케줄러로 만든다(지금은 공유 데이터가 없다).
+- 해제 30일 후 그 커플의 일정(개인 일정 포함)을 매일 04:00 UTC 스케줄러가 물리 삭제한다. 재연결 복구 기간과 같은 기준이다. 서버를 여러 대로 늘리면 ShedLock 을 붙인다. 기념일·댓글이 생기면 같은 작업에 더한다.
 - 커플이 없으면 FE는 탭 화면 대신 커플 연결 화면을 보여준다. 상대가 수락했는지는 연결 화면에서 `GET /couples/me`를 3초 간격으로 조회해 알아챈다(실시간은 3단계 WebSocket).
 
 **알림 (2차)**

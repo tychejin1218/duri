@@ -1,0 +1,77 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { patchEvent, postEvent } from '@/features/event/apis/eventApi';
+import EventForm from '@/features/event/components/EventForm';
+import SubPageHeader from '@/features/event/components/SubPageHeader';
+import { eventsQueryKey, useEvent } from '@/features/event/hooks/useEvents';
+import type { CalendarEvent, EventInput } from '@/features/event/types/event';
+import { dayKey } from '@/features/event/utils/calendar';
+import { eventToValues, newEventValues } from '@/features/event/utils/eventForm';
+import { getErrorMessage } from '@/shared/utils/apiError';
+
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+const calendarPathOf = (event: CalendarEvent) => `/calendar?date=${event.startDate ?? dayKey(new Date(event.startAt))}`;
+
+/** 일정 추가 (/events/new?date=YYYY-MM-DD) */
+export const EventCreatePage = () => {
+  const [searchParams] = useSearchParams();
+  const raw = searchParams.get('date') ?? '';
+  const date = DATE_PATTERN.test(raw) ? raw : dayKey(new Date());
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const mutation = useMutation({
+    mutationFn: postEvent,
+    meta: { skipErrorNotify: true },
+    onSuccess: (created) => {
+      void queryClient.invalidateQueries({ queryKey: eventsQueryKey });
+      void navigate(calendarPathOf(created), { replace: true });
+    },
+  });
+
+  return (
+    <div className="flex flex-col gap-6">
+      <SubPageHeader title="일정 추가" backTo={`/calendar?date=${date}`} />
+      <EventForm
+        initial={newEventValues(date)}
+        canChangeVisibility
+        submitting={mutation.isPending}
+        errorMessage={mutation.isError ? getErrorMessage(mutation.error) : undefined}
+        onSubmit={(input) => mutation.mutate(input)}
+      />
+    </div>
+  );
+};
+
+/** 일정 수정 (/events/:id/edit). 상대가 우리 일정을 고칠 때는 공개 범위를 바꿀 수 없다 */
+export const EventEditPage = () => {
+  const id = Number(useParams().id);
+  const { data: event, isError, error } = useEvent(id);
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const mutation = useMutation({
+    mutationFn: (input: EventInput) => patchEvent(id, { ...input, version: event?.version ?? 0 }),
+    meta: { skipErrorNotify: true },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: eventsQueryKey });
+      void navigate(`/events/${id}`, { replace: true });
+    },
+  });
+
+  return (
+    <div className="flex flex-col gap-6">
+      <SubPageHeader title="일정 수정" backTo={`/events/${id}`} />
+      {isError && <p className="text-sm text-muted">{getErrorMessage(error)}</p>}
+      {event && !event.editable && <p className="text-sm text-muted">이 일정은 수정할 수 없어요.</p>}
+      {event?.editable && (
+        <EventForm
+          initial={eventToValues(event)}
+          canChangeVisibility={event.mine}
+          submitting={mutation.isPending}
+          errorMessage={mutation.isError ? getErrorMessage(mutation.error) : undefined}
+          onSubmit={(input) => mutation.mutate(input)}
+        />
+      )}
+    </div>
+  );
+};

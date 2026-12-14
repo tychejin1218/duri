@@ -9,6 +9,8 @@ import CoupleGuard from '@/features/couple/components/CoupleGuard';
 import CoupleConnectPage from '@/features/couple/pages/CoupleConnectPage';
 import CoupleJoinPage from '@/features/couple/pages/CoupleJoinPage';
 import CalendarPage from '@/features/event/pages/CalendarPage';
+import EventDetailPage from '@/features/event/pages/EventDetailPage';
+import { EventCreatePage, EventEditPage } from '@/features/event/pages/EventFormPage';
 import HomePage from '@/features/home/pages/HomePage';
 import MyPage from '@/features/user/pages/MyPage';
 import ProfileEditPage from '@/features/user/pages/ProfileEditPage';
@@ -33,6 +35,9 @@ export const routes: RouteObject[] = [
             children: [
               { path: '/', element: <HomePage /> },
               { path: '/calendar', element: <CalendarPage /> },
+              { path: '/events/new', element: <EventCreatePage /> },
+              { path: '/events/:id', element: <EventDetailPage /> },
+              { path: '/events/:id/edit', element: <EventEditPage /> },
               { path: '/anniversaries', element: <AnniversaryPage /> },
               { path: '/my', element: <MyPage /> },
               { path: '/my/profile', element: <ProfileEditPage /> },

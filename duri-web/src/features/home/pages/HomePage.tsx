@@ -1,12 +1,24 @@
 import StartedOnForm from '@/features/couple/components/StartedOnForm';
 import { useMyCouple } from '@/features/couple/hooks/useMyCouple';
 import { useMe } from '@/features/user/hooks/useMe';
+import { addDays, startOfDay } from 'date-fns';
+import EventListItem from '@/features/event/components/EventListItem';
+import { useEvents } from '@/features/event/hooks/useEvents';
+import { dayKey, groupByDay } from '@/features/event/utils/calendar';
 import EmptyState from '@/shared/components/EmptyState';
 
-/** 홈: 두 사람, D+N, 다가오는 기념일, 오늘 일정 (기념일·일정은 다음 단계에서 연결) */
+/** 오늘(브라우저 타임존) 걸친 일정 */
+const useTodayEvents = () => {
+  const from = startOfDay(new Date());
+  const { data } = useEvents(from, addDays(from, 1));
+  return groupByDay(data ?? []).get(dayKey(from)) ?? [];
+};
+
+/** 홈: 두 사람, D+N, 다가오는 기념일, 오늘 일정 (기념일은 다음 단계에서 연결) */
 const HomePage = () => {
   const { data: couple } = useMyCouple();
   const { data: me } = useMe();
+  const todayEvents = useTodayEvents();
 
   return (
     <div className="flex flex-col gap-8">
@@ -42,7 +54,15 @@ const HomePage = () => {
 
       <section className="flex flex-col gap-3">
         <h2 className="text-md font-bold">오늘 일정</h2>
-        <EmptyState message="오늘은 일정이 없어요." />
+        {todayEvents.length > 0 ? (
+          <ul className="flex flex-col gap-2">
+            {todayEvents.map((event) => (
+              <EventListItem key={event.id} event={event} />
+            ))}
+          </ul>
+        ) : (
+          <EmptyState message="오늘은 일정이 없어요." />
+        )}
       </section>
     </div>
   );

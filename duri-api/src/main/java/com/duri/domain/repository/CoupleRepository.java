@@ -2,6 +2,8 @@ package com.duri.domain.repository;
 
 import com.duri.domain.entity.Couple;
 import com.duri.domain.entity.CoupleStatus;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -32,4 +34,14 @@ public interface CoupleRepository extends JpaRepository<Couple, Long> {
    */
   Optional<Couple> findFirstByFirstUserIdAndSecondUserIdAndStatusOrderByDisconnectedAtDesc(
       Long firstUserId, Long secondUserId, CoupleStatus status);
+
+  /**
+   * 해제한 지 기준 시각보다 오래된 커플 번호 (재연결 유예가 끝나 공유 데이터를 지울 대상)
+   *
+   * @param cutoff 이 시각보다 먼저 해제된 커플
+   * @return 커플 번호 목록
+   */
+  @Query("select c.id from Couple c where c.status = com.duri.domain.entity.CoupleStatus.DISCONNECTED"
+      + " and c.disconnectedAt < :cutoff")
+  List<Long> findIdsDisconnectedBefore(@Param("cutoff") Instant cutoff);
 }

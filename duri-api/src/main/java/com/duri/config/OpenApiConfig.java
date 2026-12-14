@@ -80,4 +80,17 @@ public class OpenApiConfig {
         .pathsToMatch("/couples/**")
         .build();
   }
+
+  /**
+   * 일정 API 그룹
+   *
+   * @return GroupedOpenApi
+   */
+  @Bean
+  public GroupedOpenApi eventApi() {
+    return GroupedOpenApi.builder()
+        .group("일정 API")
+        .pathsToMatch("/events/**")
+        .build();
+  }
 }
