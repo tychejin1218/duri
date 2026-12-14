@@ -1,4 +1,4 @@
-import { format } from 'date-fns';
+import { addHours, format } from 'date-fns';
 import type { CalendarEvent, EventInput, EventVisibility, RepeatFrequency } from '@/features/event/types/event';
 import { dayKey } from '@/features/event/utils/calendar';
 
@@ -20,19 +20,23 @@ export interface EventFormValues {
 }
 
 /** 새 일정 기본값: 선택한 날 10:00 – 11:00, 우리 일정 */
-export const newEventValues = (date: string): EventFormValues => ({
-  title: '',
-  visibility: 'SHARED',
-  allDay: false,
-  startDate: date,
-  startTime: '10:00',
-  endDate: date,
-  endTime: '11:00',
-  location: '',
-  description: '',
-  repeat: 'NONE',
-  repeatUntil: '',
-});
+export const newEventValues = (date: string, time = '10:00'): EventFormValues => {
+  // 끝은 시작 1시간 뒤 (23시에 시작하면 다음 날 0시)
+  const end = addHours(new Date(`${date}T${time}`), 1);
+  return {
+    title: '',
+    visibility: 'SHARED',
+    allDay: false,
+    startDate: date,
+    startTime: time,
+    endDate: format(end, 'yyyy-MM-dd'),
+    endTime: format(end, 'HH:mm'),
+    location: '',
+    description: '',
+    repeat: 'NONE',
+    repeatUntil: '',
+  };
+};
 
 /** 기존 일정을 폼 값으로 */
 export const eventToValues = (event: CalendarEvent): EventFormValues => {

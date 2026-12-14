@@ -1,4 +1,17 @@
-import { addDays, eachDayOfInterval, endOfMonth, format, isSameDay, parseISO, startOfMonth, startOfWeek } from 'date-fns';
+import {
+  addDays,
+  addMonths,
+  addWeeks,
+  eachDayOfInterval,
+  endOfMonth,
+  format,
+  isSameDay,
+  isSameMonth,
+  parseISO,
+  startOfDay,
+  startOfMonth,
+  startOfWeek,
+} from 'date-fns';
 import type { CalendarEvent } from '@/features/event/types/event';
 
 /** 날짜 키 YYYY-MM-DD (브라우저 타임존) */
@@ -67,3 +80,44 @@ export const formatEventTime = (event: CalendarEvent): string => {
 };
 
 export const isInMonth = (date: Date, month: Date) => date >= startOfMonth(month) && date <= endOfMonth(month);
+
+/** 캘린더 보기 */
+export type CalendarView = 'month' | 'week' | 'day';
+
+export const CALENDAR_VIEWS: CalendarView[] = ['month', 'week', 'day'];
+
+export const isCalendarView = (value: string | null): value is CalendarView => CALENDAR_VIEWS.includes(value as CalendarView);
+
+const WEEKDAY_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
+
+/** 요일 한 글자 */
+export const weekdayLabel = (date: Date) => WEEKDAY_LABEL[date.getDay()];
+
+/** 그 날이 있는 주 (일요일 시작 7일) */
+export const weekDays = (date: Date): Date[] => {
+  const first = startOfWeek(date);
+  return Array.from({ length: 7 }, (_, index) => addDays(first, index));
+};
+
+/** 보기별 조회 기간 [from, to) */
+export const viewRange = (view: CalendarView, date: Date) => {
+  if (view === 'month') return gridRange(startOfMonth(date));
+  const from = view === 'week' ? startOfWeek(date) : startOfDay(date);
+  return { from, to: addDays(from, view === 'week' ? 7 : 1) };
+};
+
+/** 이전·다음 (월은 그 달 1일, 주·일은 같은 요일·날짜에서 n 만큼) */
+export const shiftDate = (view: CalendarView, date: Date, n: number) => {
+  if (view === 'month') return addMonths(startOfMonth(date), n);
+  return view === 'week' ? addWeeks(date, n) : addDays(date, n);
+};
+
+/** 머리 제목: 2026년 12월 / 12월 13일 – 19일 / 12월 17일 (목) */
+export const viewTitle = (view: CalendarView, date: Date) => {
+  if (view === 'month') return format(date, 'yyyy년 M월');
+  if (view === 'day') return `${format(date, 'M월 d일')} (${weekdayLabel(date)})`;
+  const days = weekDays(date);
+  const first = days[0];
+  const last = days[6];
+  return `${format(first, 'M월 d일')} – ${format(last, isSameMonth(first, last) ? 'd일' : 'M월 d일')}`;
+};

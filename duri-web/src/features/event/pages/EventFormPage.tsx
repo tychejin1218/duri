@@ -13,12 +13,15 @@ import { calendarPathOf, eventPath, sameRepeat } from '@/features/event/utils/re
 import { getErrorMessage } from '@/shared/utils/apiError';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-/** 일정 추가 (/events/new?date=YYYY-MM-DD) */
+/** 일정 추가 (/events/new?date=YYYY-MM-DD&time=HH:mm, time 은 주·일 시간표 빈 칸에서) */
 export const EventCreatePage = () => {
   const [searchParams] = useSearchParams();
   const raw = searchParams.get('date') ?? '';
   const date = DATE_PATTERN.test(raw) ? raw : dayKey(new Date());
+  const rawTime = searchParams.get('time') ?? '';
+  const time = TIME_PATTERN.test(rawTime) ? rawTime : undefined;
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const mutation = useMutation({
@@ -34,7 +37,7 @@ export const EventCreatePage = () => {
     <div className="flex flex-col gap-6">
       <SubPageHeader title="일정 추가" backTo={`/calendar?date=${date}`} />
       <EventForm
-        initial={newEventValues(date)}
+        initial={newEventValues(date, time)}
         canChangeVisibility
         submitting={mutation.isPending}
         errorMessage={mutation.isError ? getErrorMessage(mutation.error) : undefined}

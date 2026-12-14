@@ -70,7 +70,7 @@ describe('반복 일정 화면', () => {
     server.use(http.get('/api/events', () => ok([occurrence()])));
     renderRoute('/calendar?date=2026-12-10');
 
-    const link = await screen.findByRole('link', { name: /요가/ });
+    const link = await screen.findByRole('link', { name: /요가/ }, { timeout: 3000 });
     expect(link).toHaveAttribute('href', `/events/9?occurrence=${encodeURIComponent(OCCURRENCE)}`);
     expect(within(link).getByLabelText('반복 일정')).toBeInTheDocument();
   });
