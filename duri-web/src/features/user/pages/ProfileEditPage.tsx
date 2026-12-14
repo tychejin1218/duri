@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { anniversariesQueryKey } from '@/features/anniversary/hooks/useAnniversaries';
 import { patchMe } from '@/features/user/apis/userApi';
 import { meQueryKey, useMe } from '@/features/user/hooks/useMe';
 import type { User } from '@/features/user/types/user';
@@ -23,6 +24,8 @@ const ProfileForm = ({ me }: { me: User }) => {
     meta: { skipErrorNotify: true },
     onSuccess: (updated) => {
       queryClient.setQueryData(meQueryKey, updated);
+      // 생일·닉네임이 기념일(생일)에 쓰이므로 다시 불러온다
+      void queryClient.invalidateQueries({ queryKey: anniversariesQueryKey });
       void navigate('/my', { replace: true });
     },
   });

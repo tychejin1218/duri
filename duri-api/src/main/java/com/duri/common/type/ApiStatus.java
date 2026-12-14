@@ -60,6 +60,10 @@ public enum ApiStatus {
   EVENT_TIME_INVALID(HttpStatus.BAD_REQUEST, "끝 시각이 시작 시각보다 앞설 수 없습니다."),
   EVENT_RANGE_INVALID(HttpStatus.BAD_REQUEST, "조회 기간이 올바르지 않습니다. 최대 62일까지 조회할 수 있습니다."),
 
+  // 기념일
+  ANNIVERSARY_NOT_FOUND(HttpStatus.NOT_FOUND, "기념일을 찾을 수 없습니다."),
+  ANNIVERSARY_RANGE_INVALID(HttpStatus.BAD_REQUEST, "조회 기간이 올바르지 않습니다. 최대 400일까지 조회할 수 있습니다."),
+
   // 시스템 (ExceptionAdvice 가 프레임워크 예외를 자동 매핑)
   SYSTEM_INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "내부 오류가 발생했습니다."),
   VALIDATION_METHOD_ARGUMENT_INVALID(HttpStatus.BAD_REQUEST, "파라미터가 유효하지 않습니다."),

@@ -6,14 +6,14 @@ interface TabItem {
   to: string;
   label: string;
   icon: LucideIcon;
-  /** 이 탭의 하위 화면 경로 (일정 상세·작성은 캘린더 탭) */
+  /** 이 탭의 하위 화면 경로 (일정 상세·작성은 캘린더 탭, 기념일 추가·수정은 기념일 탭) */
   also?: string;
 }
 
 const TAB_ITEMS: TabItem[] = [
   { to: '/', label: '홈', icon: House },
   { to: '/calendar', label: '캘린더', icon: CalendarDays, also: '/events' },
-  { to: '/anniversaries', label: '기념일', icon: Gift },
+  { to: '/anniversaries', label: '기념일', icon: Gift, also: '/anniversaries/' },
   { to: '/my', label: '마이', icon: User },
 ];
 

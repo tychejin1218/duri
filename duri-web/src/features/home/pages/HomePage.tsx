@@ -2,6 +2,8 @@ import StartedOnForm from '@/features/couple/components/StartedOnForm';
 import { useMyCouple } from '@/features/couple/hooks/useMyCouple';
 import { useMe } from '@/features/user/hooks/useMe';
 import { addDays, startOfDay } from 'date-fns';
+import AnniversaryListItem from '@/features/anniversary/components/AnniversaryListItem';
+import { useUpcomingAnniversaries } from '@/features/anniversary/hooks/useAnniversaries';
 import EventListItem from '@/features/event/components/EventListItem';
 import { useEvents } from '@/features/event/hooks/useEvents';
 import { dayKey, groupByDay } from '@/features/event/utils/calendar';
@@ -14,11 +16,13 @@ const useTodayEvents = () => {
   return groupByDay(data ?? []).get(dayKey(from)) ?? [];
 };
 
-/** 홈: 두 사람, D+N, 다가오는 기념일, 오늘 일정 (기념일은 다음 단계에서 연결) */
+/** 홈: 두 사람, D+N, 다가오는 기념일 2개, 오늘 일정 */
 const HomePage = () => {
   const { data: couple } = useMyCouple();
   const { data: me } = useMe();
   const todayEvents = useTodayEvents();
+  const { data: anniversaries } = useUpcomingAnniversaries();
+  const upcoming = (anniversaries ?? []).slice(0, 2);
 
   return (
     <div className="flex flex-col gap-8">
@@ -49,7 +53,18 @@ const HomePage = () => {
 
       <section className="flex flex-col gap-3">
         <h2 className="text-md font-bold">다가오는 기념일</h2>
-        <EmptyState message="기념일 기능이 곧 들어와요." />
+        {upcoming.length > 0 ? (
+          <ul className="flex flex-col gap-2">
+            {upcoming.map((occurrence) => (
+              <AnniversaryListItem
+                key={`${occurrence.type}-${occurrence.id ?? occurrence.userId ?? occurrence.title}-${occurrence.date}`}
+                occurrence={occurrence}
+              />
+            ))}
+          </ul>
+        ) : (
+          <EmptyState message="다가오는 기념일이 없어요." />
+        )}
       </section>
 
       <section className="flex flex-col gap-3">

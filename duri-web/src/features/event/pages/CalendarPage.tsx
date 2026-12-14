@@ -1,7 +1,9 @@
-import { addMonths, format, isValid, startOfMonth } from 'date-fns';
+import { addDays, addMonths, format, isValid, startOfMonth } from 'date-fns';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import AnniversaryListItem from '@/features/anniversary/components/AnniversaryListItem';
+import { useAnniversaries } from '@/features/anniversary/hooks/useAnniversaries';
 import EventListItem from '@/features/event/components/EventListItem';
 import MonthGrid from '@/features/event/components/MonthGrid';
 import { useEvents } from '@/features/event/hooks/useEvents';
@@ -30,6 +32,9 @@ const CalendarPage = () => {
   const eventsByDay = useMemo(() => groupByDay(events ?? []), [events]);
   const selectedKey = dayKey(selected);
   const dayEvents = eventsByDay.get(selectedKey) ?? [];
+  const { data: anniversaries } = useAnniversaries(dayKey(range.from), dayKey(addDays(range.to, -1)));
+  const anniversaryDays = useMemo(() => new Set((anniversaries ?? []).map((occurrence) => occurrence.date)), [anniversaries]);
+  const dayAnniversaries = (anniversaries ?? []).filter((occurrence) => occurrence.date === selectedKey);
 
   return (
     <div className="flex flex-col gap-4">
@@ -48,7 +53,13 @@ const CalendarPage = () => {
         </Button>
       </header>
 
-      <MonthGrid month={month} selectedKey={selectedKey} eventsByDay={eventsByDay} onSelect={(key) => select(parseDayKey(key))} />
+      <MonthGrid
+        month={month}
+        selectedKey={selectedKey}
+        eventsByDay={eventsByDay}
+        anniversaryDays={anniversaryDays}
+        onSelect={(key) => select(parseDayKey(key))}
+      />
 
       <section aria-label="선택한 날 일정" className="flex flex-col gap-3 border-t border-line pt-4">
         <h2 className="text-md font-bold">
@@ -61,8 +72,15 @@ const CalendarPage = () => {
               다시 시도
             </Button>
           </div>
-        ) : dayEvents.length > 0 ? (
+        ) : dayEvents.length + dayAnniversaries.length > 0 ? (
           <ul className="flex flex-col gap-2">
+            {dayAnniversaries.map((occurrence) => (
+              <AnniversaryListItem
+                key={`${occurrence.type}-${occurrence.id ?? occurrence.userId ?? occurrence.title}-${occurrence.date}`}
+                occurrence={occurrence}
+                showDate={false}
+              />
+            ))}
             {dayEvents.map((event) => (
               <EventListItem key={event.id} event={event} />
             ))}

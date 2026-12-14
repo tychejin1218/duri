@@ -81,7 +81,7 @@ MySQL                    Redis
 | `event` | id, couple_id, owner_id, visibility(SHARED/PUBLIC/BUSY/PRIVATE), title, description, location, all_day, start_at, end_at, start_date, end_date, timezone, rrule, recurrence_until, version, deleted_at | SHARED = 공동 일정. 종일 일정은 start_date·end_date(끝 포함)가 기준, start_at·end_at 은 조회용 경계. rrule·recurrence_until 은 반복 단계에서 추가 |
 | `event_exception` | id, event_id, original_start_at, is_cancelled, title, start_at, end_at, ... | 반복 중 특정 회차만 수정·삭제 |
 | `event_comment` | id, event_id, user_id, content, created_at, deleted_at | |
-| `anniversary` | id, couple_id, title, date, type(AUTO/BIRTHDAY/CUSTOM), repeat_yearly, is_lunar | AUTO는 저장 없이 계산 가능 |
+| `anniversary` | id, couple_id, created_by, title, date, repeat_yearly | 직접 추가한 기념일(CUSTOM)만 저장. AUTO(100일 단위·주년)와 BIRTHDAY 는 조회할 때 계산. 음력은 `is_lunar` 컬럼을 추가해 붙인다 |
 | `reminder` (2차) | id, target_type, target_id, user_id, minutes_before | |
 | `date_log` (2차) | id, couple_id, event_id, memo, photo_urls, created_by | |
 | `wish_item` (2차) | id, couple_id, title, place, url, done_at | |
@@ -113,8 +113,8 @@ ACTIVE 커플 보장: MySQL은 부분 유니크 인덱스가 없으므로 생성
 | DELETE | /events/{id}?scope=&occurrence= | 삭제 |
 | GET / POST | /events/{id}/comments | 댓글 목록 / 작성 |
 | PATCH / DELETE | /comments/{id} | 댓글 수정 / 삭제 |
-| GET | /anniversaries?from=&to= | 기간 내 기념일(자동 + 생일 + 직접) |
-| POST / PATCH / DELETE | /anniversaries, /anniversaries/{id} | 기념일 CRUD |
+| GET | /anniversaries?from=&to= | 기간 내 기념일 회차(자동 + 생일 + 직접, 날짜 둘 다 포함, 최대 400일, `daysLeft` 포함) |
+| POST / GET·PATCH·DELETE | /anniversaries, /anniversaries/{id} | 직접 추가한 기념일 CRUD (두 사람 모두 가능) |
 
 WebSocket 메시지:
 
@@ -176,13 +176,22 @@ WebSocket 메시지:
 - 입력: 제목 1~100자(공백만 불가), 장소 100자, 메모 2000자.
 - 화면: 월간 캘린더는 직접 구현(date-fns). 날짜별 색 점(우리=`ink`, 나=`me`, 상대=`partner`)과 선택한 날 목록. 주·일 뷰는 반복 단계에서.
 
+**기념일**
+- AUTO: 사귄 날이 1일. `N일` = 사귄 날 + (N−1)일(N = 100, 200, …), `N주년` = 사귄 날 + N년. 사귄 날이 없으면 없다.
+- BIRTHDAY: 두 사람의 생일로 매년 "{닉네임} 생일".
+- CUSTOM: 제목(50자), 날짜, 매년 반복 여부. 두 사람 모두 추가·수정·삭제.
+- 2월 29일은 평년에 2월 28일. 같은 날은 AUTO → BIRTHDAY → CUSTOM 순.
+- `daysLeft`는 요청자 타임존의 오늘 기준(0 = 오늘, 음수 = 지남).
+- 화면: 기념일 탭(오늘부터 1년), 홈 "다가오는 기념일" 2개, 월간 캘린더(속 빈 점 + 선택한 날 목록 맨 위).
+- 양력만 먼저. 음력은 다음 단계.
+
 **커플 연결**
 - 초대 코드: 영문 대문자+숫자 6자리(헷갈리는 0 O 1 I L 제외), 24시간 만료. 발급은 멱등이라 유효한 내 코드가 있으면 그대로 준다. 연결되면 두 사람의 열린 코드는 모두 사용 처리.
 - 공유 링크: `{프론트}/couple/join?code=XXXXXX`. 로그인 전이면 로그인 후 연결 화면에 코드가 미리 채워진다.
 - 수락 실패(없는 코드·만료·사용됨)는 사용자당 1시간 10회까지, 넘으면 429.
 - 커플 행은 `user_a_id`=작은 id, `user_b_id`=큰 id로 정규화. 수락할 때 두 사용자 행을 id 순서로 잠그고(`FOR UPDATE`) ACTIVE 커플이 없는지 확인한다.
 - 재연결: 같은 두 사람이 해제 후 30일 안에 다시 연결하면 이전 커플을 ACTIVE로 되살려 사귄 날 등 공유 데이터를 복구한다. 30일이 지나면 새 커플.
-- 해제 30일 후 그 커플의 일정(개인 일정 포함)을 매일 04:00 UTC 스케줄러가 물리 삭제한다. 재연결 복구 기간과 같은 기준이다. 서버를 여러 대로 늘리면 ShedLock 을 붙인다. 기념일·댓글이 생기면 같은 작업에 더한다.
+- 해제 30일 후 그 커플의 일정(개인 일정 포함)·기념일을 매일 04:00 UTC 스케줄러가 물리 삭제한다. 재연결 복구 기간과 같은 기준이다. 서버를 여러 대로 늘리면 ShedLock 을 붙인다. 기념일·댓글이 생기면 같은 작업에 더한다.
 - 커플이 없으면 FE는 탭 화면 대신 커플 연결 화면을 보여준다. 상대가 수락했는지는 연결 화면에서 `GET /couples/me`를 3초 간격으로 조회해 알아챈다(실시간은 3단계 WebSocket).
 
 **알림 (2차)**

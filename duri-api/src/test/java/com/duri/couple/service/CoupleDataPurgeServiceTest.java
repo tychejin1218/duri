@@ -2,6 +2,8 @@ package com.duri.couple.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.duri.anniversary.dto.AnniversaryDto;
+import com.duri.anniversary.service.AnniversaryService;
 import com.duri.domain.entity.EventVisibility;
 import com.duri.domain.entity.User;
 import com.duri.event.dto.EventDto;
@@ -10,6 +12,7 @@ import com.duri.support.IntegrationTestSupport;
 import com.duri.support.TestUsers;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -31,6 +34,9 @@ class CoupleDataPurgeServiceTest extends IntegrationTestSupport {
   private EventService eventService;
 
   @Autowired
+  private AnniversaryService anniversaryService;
+
+  @Autowired
   private TestUsers testUsers;
 
   @Autowired
@@ -44,6 +50,8 @@ class CoupleDataPurgeServiceTest extends IntegrationTestSupport {
     Long eventId = eventService.insertEvent(first.getId(), new EventDto.CreateRequest(
         EventVisibility.PRIVATE, "일정", null, null, false, START, START, null, null,
         "Asia/Seoul")).id();
+    anniversaryService.insertAnniversary(second.getId(),
+        new AnniversaryDto.UpsertRequest("기념일", LocalDate.of(2026, 5, 2), true));
     return new long[] {coupleId, eventId, first.getId()};
   }
 
@@ -59,8 +67,14 @@ class CoupleDataPurgeServiceTest extends IntegrationTestSupport {
     return count != null && count > 0;
   }
 
+  private boolean anniversaryExists(long[] fixture) {
+    Integer count = jdbcTemplate.queryForObject(
+        "SELECT COUNT(*) FROM anniversary WHERE couple_id = ?", Integer.class, fixture[0]);
+    return count != null && count > 0;
+  }
+
   @Test
-  @DisplayName("해제 30일이 지난 커플의 일정만 지운다")
+  @DisplayName("해제 30일이 지난 커플의 일정·기념일만 지운다")
   void purgeExpired() {
     long[] expired = coupleWithEvent();
     disconnectedDaysAgo(expired, 31);
@@ -73,5 +87,8 @@ class CoupleDataPurgeServiceTest extends IntegrationTestSupport {
     assertThat(eventExists(expired)).isFalse();
     assertThat(eventExists(inGrace)).isTrue();
     assertThat(eventExists(active)).isTrue();
+    assertThat(anniversaryExists(expired)).isFalse();
+    assertThat(anniversaryExists(inGrace)).isTrue();
+    assertThat(anniversaryExists(active)).isTrue();
   }
 }

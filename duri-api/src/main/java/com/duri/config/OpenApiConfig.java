@@ -93,4 +93,17 @@ public class OpenApiConfig {
         .pathsToMatch("/events/**")
         .build();
   }
+
+  /**
+   * 기념일 API 그룹
+   *
+   * @return GroupedOpenApi
+   */
+  @Bean
+  public GroupedOpenApi anniversaryApi() {
+    return GroupedOpenApi.builder()
+        .group("기념일 API")
+        .pathsToMatch("/anniversaries/**")
+        .build();
+  }
 }

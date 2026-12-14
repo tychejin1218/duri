@@ -1,6 +1,7 @@
 import { createBrowserRouter, type RouteObject } from 'react-router-dom';
 import AppLayout from '@/app/layout/AppLayout';
 import NotFoundPage from '@/app/pages/NotFoundPage';
+import { AnniversaryCreatePage, AnniversaryEditPage } from '@/features/anniversary/pages/AnniversaryFormPage';
 import AnniversaryPage from '@/features/anniversary/pages/AnniversaryPage';
 import RouteGuard from '@/features/auth/components/RouteGuard';
 import AuthCallbackPage from '@/features/auth/pages/AuthCallbackPage';
@@ -39,6 +40,8 @@ export const routes: RouteObject[] = [
               { path: '/events/:id', element: <EventDetailPage /> },
               { path: '/events/:id/edit', element: <EventEditPage /> },
               { path: '/anniversaries', element: <AnniversaryPage /> },
+              { path: '/anniversaries/new', element: <AnniversaryCreatePage /> },
+              { path: '/anniversaries/:id/edit', element: <AnniversaryEditPage /> },
               { path: '/my', element: <MyPage /> },
               { path: '/my/profile', element: <ProfileEditPage /> },
             ],

@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
+import { anniversariesQueryKey } from '@/features/anniversary/hooks/useAnniversaries';
 import { patchStartedOn } from '@/features/couple/apis/coupleApi';
 import { myCoupleQueryKey } from '@/features/couple/hooks/useMyCouple';
 import { Button } from '@/shared/components/ui/button';
@@ -22,6 +23,8 @@ const StartedOnForm = ({ initialValue, onSaved }: StartedOnFormProps) => {
     meta: { skipErrorNotify: true },
     onSuccess: (couple) => {
       queryClient.setQueryData(myCoupleQueryKey, couple);
+      // 자동 기념일(100일·주년)이 사귄 날로 계산되므로 다시 불러온다
+      void queryClient.invalidateQueries({ queryKey: anniversariesQueryKey });
       onSaved?.();
     },
   });
