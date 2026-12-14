@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.duri.anniversary.dto.AnniversaryDto;
 import com.duri.anniversary.service.AnniversaryService;
+import com.duri.comment.dto.CommentDto;
+import com.duri.comment.service.CommentService;
 import com.duri.domain.entity.EventScope;
 import com.duri.domain.entity.EventVisibility;
 import com.duri.domain.entity.RepeatFrequency;
@@ -39,6 +41,9 @@ class CoupleDataPurgeServiceTest extends IntegrationTestSupport {
   private AnniversaryService anniversaryService;
 
   @Autowired
+  private CommentService commentService;
+
+  @Autowired
   private TestUsers testUsers;
 
   @Autowired
@@ -55,6 +60,8 @@ class CoupleDataPurgeServiceTest extends IntegrationTestSupport {
     // 회차 예외도 함께 지워지는지 보려고 한 회차를 지운다
     eventService.deleteEvent(first.getId(), eventId, EventScope.THIS,
         START.plus(7, ChronoUnit.DAYS));
+    commentService.insertComment(first.getId(), eventId, START,
+        CommentDto.CommentRequest.of("메모"));
     anniversaryService.insertAnniversary(second.getId(),
         new AnniversaryDto.UpsertRequest("기념일", LocalDate.of(2026, 5, 2), true));
     return new long[] {coupleId, eventId, first.getId()};
@@ -78,6 +85,12 @@ class CoupleDataPurgeServiceTest extends IntegrationTestSupport {
     return count != null && count > 0;
   }
 
+  private boolean commentExists(long[] fixture) {
+    Integer count = jdbcTemplate.queryForObject(
+        "SELECT COUNT(*) FROM event_comment WHERE event_id = ?", Integer.class, fixture[1]);
+    return count != null && count > 0;
+  }
+
   private boolean anniversaryExists(long[] fixture) {
     Integer count = jdbcTemplate.queryForObject(
         "SELECT COUNT(*) FROM anniversary WHERE couple_id = ?", Integer.class, fixture[0]);
@@ -85,7 +98,7 @@ class CoupleDataPurgeServiceTest extends IntegrationTestSupport {
   }
 
   @Test
-  @DisplayName("해제 30일이 지난 커플의 일정·기념일만 지운다")
+  @DisplayName("해제 30일이 지난 커플의 일정·댓글·기념일만 지운다")
   void purgeExpired() {
     long[] expired = coupleWithEvent();
     disconnectedDaysAgo(expired, 31);
@@ -100,6 +113,8 @@ class CoupleDataPurgeServiceTest extends IntegrationTestSupport {
     assertThat(eventExists(active)).isTrue();
     assertThat(exceptionExists(expired)).isFalse();
     assertThat(exceptionExists(inGrace)).isTrue();
+    assertThat(commentExists(expired)).isFalse();
+    assertThat(commentExists(inGrace)).isTrue();
     assertThat(anniversaryExists(expired)).isFalse();
     assertThat(anniversaryExists(inGrace)).isTrue();
     assertThat(anniversaryExists(active)).isTrue();

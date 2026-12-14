@@ -3,15 +3,19 @@ package com.duri.event.service;
 import com.duri.common.exception.ApiException;
 import com.duri.common.type.ApiStatus;
 import com.duri.domain.entity.Event;
+import com.duri.domain.entity.EventComment;
 import com.duri.domain.entity.EventException;
 import com.duri.domain.entity.RepeatRule;
+import com.duri.domain.repository.EventCommentRepository;
 import com.duri.domain.repository.EventExceptionRepository;
 import com.duri.domain.repository.EventRepository;
 import com.duri.event.dto.EventDto;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -27,6 +31,7 @@ class EventEditor {
 
   private final EventRepository eventRepository;
   private final EventExceptionRepository eventExceptionRepository;
+  private final EventCommentRepository eventCommentRepository;
 
   /**
    * 새 일정 (반복 규칙 포함) 저장
@@ -83,7 +88,12 @@ class EventEditor {
     truncateBefore(event, occurrence.original());
     Event next = Event.create(event.getCoupleId(), event.getOwnerId(), contentOf(values), times);
     next.changeRepeat(rule, EventRecurrence.endAt(times, rule));
-    return eventRepository.saveAndFlush(next);
+    Event saved = eventRepository.saveAndFlush(next);
+    // 자른 회차 이후 댓글은 새 시리즈의 같은 순번 회차로 (시작이 바뀐 만큼 민다)
+    carryComments(eventCommentRepository.findAllByEventIdAndOccurrenceStartAtGreaterThanEqual(
+            event.getId(), occurrence.original()), saved,
+        Duration.between(occurrence.original(), times.startAt()), occurrence.original());
+    return saved;
   }
 
   /**
@@ -106,6 +116,13 @@ class EventEditor {
     event.changeRepeat(rule, EventRecurrence.endAt(times, rule));
     if (oldRule != null && (!oldTimes.equals(times) || !Objects.equals(oldRule, rule))) {
       eventExceptionRepository.deleteAllByEventId(event.getId());
+    }
+    if (oldRule != null || rule != null) {
+      // 반복이던 일정은 시작이 옮겨진 만큼 회차 키를 밀고, 반복으로 바꾼 일정의 댓글은 첫 회차로 간다
+      Instant from = oldRule == null ? times.startAt() : oldTimes.startAt();
+      Duration shift = oldRule == null ? Duration.ZERO : Duration.between(from, times.startAt());
+      carryComments(eventCommentRepository.findAllByEventId(event.getId()), event, shift,
+          occurrence.original());
     }
     return eventRepository.saveAndFlush(event);
   }
@@ -144,6 +161,28 @@ class EventEditor {
     RepeatRule cut = new RepeatRule(event.getRepeat().frequency(), until);
     event.changeRepeat(cut, EventRecurrence.endAt(event.times(), cut));
     eventExceptionRepository.deleteFrom(event.getId(), original);
+  }
+
+  /**
+   * 댓글의 회차 키를 따라 옮긴다. 대상이 반복 아닌 일정이면 편집한 회차 댓글만 남긴다
+   *
+   * @param comments 옮길 댓글
+   * @param target   옮겨 갈 일정
+   * @param shift    회차 키를 밀 길이
+   * @param edited   편집한 회차의 원래 시작
+   */
+  private static void carryComments(List<EventComment> comments, Event target, Duration shift,
+      Instant edited) {
+    for (EventComment comment : comments) {
+      Instant key = comment.getOccurrenceStartAt();
+      if (target.isRecurring()) {
+        comment.moveTo(target.getId(), key == null ? target.getStartAt() : key.plus(shift));
+      } else if (key == null || key.equals(edited)) {
+        comment.moveTo(target.getId(), null);
+      } else {
+        comment.softDelete();
+      }
+    }
   }
 
   private EventException exceptionOf(Event event, Instant original) {

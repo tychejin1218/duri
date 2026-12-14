@@ -80,7 +80,7 @@ MySQL                    Redis
 | `couple_invite` | id, inviter_id, code, expires_at, used_at | 6자리 코드, 24시간 만료 |
 | `event` | id, couple_id, owner_id, visibility(SHARED/PUBLIC/BUSY/PRIVATE), title, description, location, all_day, start_at, end_at, start_date, end_date, timezone, rrule, recurrence_end_at, exception_revision, version, deleted_at | SHARED = 공동 일정. 종일 일정은 start_date·end_date(끝 포함)가 기준, start_at·end_at 은 조회용 경계. 반복 일정은 첫 회차 값을 저장하고 rrule(`FREQ=WEEKLY;UNTIL=20270301`)과 마지막 회차 끝 시각(recurrence_end_at, 종료 없음이면 NULL)을 둔다. exception_revision 은 "이 일정만" 변경에도 시리즈 version 을 올리려고 둔다 |
 | `event_exception` | id, event_id, original_start_at, cancelled, title, description, location, all_day, start_at, end_at, start_date, end_date | 반복 중 특정 회차만 수정·삭제. 공개 범위·반복 규칙은 시리즈 단위 |
-| `event_comment` | id, event_id, user_id, content, created_at, deleted_at | |
+| `event_comment` | id, event_id, user_id, occurrence_start_at, content, created_at, updated_at, deleted_at | 반복 일정은 회차마다 따로 단다(occurrence_start_at = 회차의 원래 시작, 반복 아니면 NULL). 내용 최대 1000자 |
 | `anniversary` | id, couple_id, created_by, title, date, repeat_yearly | 직접 추가한 기념일(CUSTOM)만 저장. AUTO(100일 단위·주년)와 BIRTHDAY 는 조회할 때 계산. 음력은 `is_lunar` 컬럼을 추가해 붙인다 |
 | `reminder` (2차) | id, target_type, target_id, user_id, minutes_before | |
 | `date_log` (2차) | id, couple_id, event_id, memo, photo_urls, created_by | |
@@ -111,8 +111,8 @@ ACTIVE 커플 보장: MySQL은 부분 유니크 인덱스가 없으므로 생성
 | GET | /events/{id}?occurrence= | 일정 상세 (반복 일정은 그 회차) |
 | PATCH | /events/{id}?scope=THIS\|FOLLOWING\|ALL&occurrence= | 수정 (본문에 version. scope·occurrence 는 반복 일정만) |
 | DELETE | /events/{id}?scope=&occurrence= | 삭제 |
-| GET / POST | /events/{id}/comments | 댓글 목록 / 작성 |
-| PATCH / DELETE | /comments/{id} | 댓글 수정 / 삭제 |
+| GET / POST | /events/{id}/comments?occurrence= | 댓글 목록(오래된 순) / 작성 (반복 일정은 그 회차, 없으면 첫 회차) |
+| PATCH / DELETE | /comments/{id} | 댓글 수정 / 삭제 (작성자만) |
 | GET | /anniversaries?from=&to= | 기간 내 기념일 회차(자동 + 생일 + 직접, 날짜 둘 다 포함, 최대 400일, `daysLeft` 포함) |
 | POST / GET·PATCH·DELETE | /anniversaries, /anniversaries/{id} | 직접 추가한 기념일 CRUD (두 사람 모두 가능) |
 
@@ -177,6 +177,12 @@ WebSocket 메시지:
 - 연결 해제 시 공동 데이터 30일 보관 후 삭제, 그 사이 재연결하면 복구.
 - D-day는 사귄 날을 1일로 계산. 100일 단위·주년은 서버에서 생성. 음력 생일은 변환 라이브러리 필요.
 
+**댓글**
+- 내용이 보이는 사람만 보고 쓴다. 우리 일정·전체 공개는 두 사람 모두, 바쁨·비공개는 만든 사람만(메모처럼). 상대의 비공개 일정은 404(`EVENT_NOT_FOUND`), 상대의 바쁨 일정은 403(`COMMENT_FORBIDDEN`). 공개 범위를 바꾸면 볼 수 있는 사람도 따라 바뀐다.
+- 수정·삭제는 작성자만(`COMMENT_FORBIDDEN`). 댓글이 없거나 그 일정을 더는 볼 수 없으면 `COMMENT_NOT_FOUND`. 삭제는 논리 삭제.
+- 반복 일정 수정 시 회차 키를 따라간다: "이후 일정 모두"는 자른 회차 이후 댓글을 새 시리즈로 옮기고 시작이 바뀐 만큼 회차 키를 민다. "전체"로 시작이 바뀌면 모든 댓글 회차 키를 같은 만큼 민다. 반복을 끄면 편집한 회차 댓글만 남기고(회차 키 NULL) 나머지는 지운다. 반복 아닌 일정을 반복으로 바꾸면 댓글은 첫 회차로 간다.
+- 실시간 반영은 WebSocket 단계에서. 지금은 작성·수정·삭제 후와 화면 포커스 때 다시 불러온다.
+
 **일정**
 - 모든 일정은 커플(`couple_id`)에 속하고 `owner_id`는 만든 사람이다. ACTIVE 커플이 없으면 일정 API 는 `COUPLE_NOT_FOUND`.
 - 시간 일정: `startAt`·`endAt`(UTC Instant) + `timezone`. 종일 일정: `startDate`·`endDate`(끝 날짜 포함)를 받고, 조회용 `start_at`·`end_at`은 일정 timezone 의 시작일 0시 ~ 끝 다음날 0시로 계산해 함께 저장한다.
@@ -204,7 +210,7 @@ WebSocket 메시지:
 - 수락 실패(없는 코드·만료·사용됨)는 사용자당 1시간 10회까지, 넘으면 429.
 - 커플 행은 `user_a_id`=작은 id, `user_b_id`=큰 id로 정규화. 수락할 때 두 사용자 행을 id 순서로 잠그고(`FOR UPDATE`) ACTIVE 커플이 없는지 확인한다.
 - 재연결: 같은 두 사람이 해제 후 30일 안에 다시 연결하면 이전 커플을 ACTIVE로 되살려 사귄 날 등 공유 데이터를 복구한다. 30일이 지나면 새 커플.
-- 해제 30일 후 그 커플의 일정(개인 일정 포함)·회차 예외·기념일을 매일 04:00 UTC 스케줄러가 물리 삭제한다. 재연결 복구 기간과 같은 기준이다. 서버를 여러 대로 늘리면 ShedLock 을 붙인다. 기념일·댓글이 생기면 같은 작업에 더한다.
+- 해제 30일 후 그 커플의 일정(개인 일정 포함)·회차 예외·댓글·기념일을 매일 04:00 UTC 스케줄러가 물리 삭제한다. 재연결 복구 기간과 같은 기준이다. 서버를 여러 대로 늘리면 ShedLock 을 붙인다. 기념일·댓글이 생기면 같은 작업에 더한다.
 - 커플이 없으면 FE는 탭 화면 대신 커플 연결 화면을 보여준다. 상대가 수락했는지는 연결 화면에서 `GET /couples/me`를 3초 간격으로 조회해 알아챈다(실시간은 3단계 WebSocket).
 
 **알림 (2차)**

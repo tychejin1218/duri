@@ -63,6 +63,10 @@ public enum ApiStatus {
   EVENT_SCOPE_INVALID(HttpStatus.BAD_REQUEST, "이 일정만 바꿀 때는 반복 규칙과 공개 범위를 바꿀 수 없습니다."),
   EVENT_REPEAT_INVALID(HttpStatus.BAD_REQUEST, "반복 종료 날짜는 시작 날짜보다 앞설 수 없습니다."),
 
+  // 댓글
+  COMMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "댓글을 찾을 수 없습니다."),
+  COMMENT_FORBIDDEN(HttpStatus.FORBIDDEN, "이 댓글을 보거나 고칠 수 없습니다."),
+
   // 기념일
   ANNIVERSARY_NOT_FOUND(HttpStatus.NOT_FOUND, "기념일을 찾을 수 없습니다."),
   ANNIVERSARY_RANGE_INVALID(HttpStatus.BAD_REQUEST, "조회 기간이 올바르지 않습니다. 최대 400일까지 조회할 수 있습니다."),

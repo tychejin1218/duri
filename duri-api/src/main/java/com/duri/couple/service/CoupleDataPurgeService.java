@@ -3,6 +3,7 @@ package com.duri.couple.service;
 import com.duri.domain.entity.Couple;
 import com.duri.domain.repository.AnniversaryRepository;
 import com.duri.domain.repository.CoupleRepository;
+import com.duri.domain.repository.EventCommentRepository;
 import com.duri.domain.repository.EventExceptionRepository;
 import com.duri.domain.repository.EventRepository;
 import java.time.Clock;
@@ -27,6 +28,7 @@ public class CoupleDataPurgeService {
   private final CoupleRepository coupleRepository;
   private final EventRepository eventRepository;
   private final EventExceptionRepository eventExceptionRepository;
+  private final EventCommentRepository eventCommentRepository;
   private final AnniversaryRepository anniversaryRepository;
   private final Clock clock;
 
@@ -37,7 +39,7 @@ public class CoupleDataPurgeService {
   public void purgeOnSchedule() {
     int deleted = purgeExpired();
     if (deleted > 0) {
-      log.info("해제 유예가 끝난 커플의 일정·기념일 {}건 삭제", deleted);
+      log.info("해제 유예가 끝난 커플의 일정·댓글·기념일 {}건 삭제", deleted);
     }
   }
 
@@ -55,6 +57,7 @@ public class CoupleDataPurgeService {
     }
     // 예외가 일정을 참조하므로 먼저 지운다
     return eventExceptionRepository.deleteAllByCoupleIdIn(coupleIds)
+        + eventCommentRepository.deleteAllByCoupleIdIn(coupleIds)
         + eventRepository.deleteAllByCoupleIdIn(coupleIds)
         + anniversaryRepository.deleteAllByCoupleIdIn(coupleIds);
   }

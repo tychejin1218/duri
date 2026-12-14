@@ -167,6 +167,26 @@ public class EventService {
     }
   }
 
+  /**
+   * 댓글을 볼·쓸 회차 확인. 내용이 보이는 사람만 (docs/spec.md "댓글")
+   *
+   * @param userId     사용자 번호
+   * @param eventId    일정 번호
+   * @param occurrence 반복 일정 회차의 원래 시작 (없으면 첫 회차, 반복 아니면 무시)
+   * @return 댓글의 회차 키 (반복 아니면 null)
+   * @throws ApiException 상대의 바쁨 일정이면 {@link ApiStatus#COMMENT_FORBIDDEN}, 못 보는 일정이면
+   *                      {@link ApiStatus#EVENT_NOT_FOUND}, 없는 회차면
+   *                      {@link ApiStatus#EVENT_OCCURRENCE_NOT_FOUND}
+   */
+  @Transactional(readOnly = true)
+  public Instant getCommentKey(Long userId, Long eventId, Instant occurrence) {
+    Event event = findVisibleEvent(userId, eventId);
+    if (event.isBusyFor(userId)) {
+      throw new ApiException(ApiStatus.COMMENT_FORBIDDEN);
+    }
+    return event.isRecurring() ? occurrenceOf(event, occurrence).original() : null;
+  }
+
   private static EventScope scopeOf(Event event, EventScope scope,
       EventRecurrence.Occurrence target) {
     if (!event.isRecurring() || scope == null) {

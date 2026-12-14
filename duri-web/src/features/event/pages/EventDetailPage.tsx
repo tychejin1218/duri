@@ -3,6 +3,7 @@ import { format, parseISO } from 'date-fns';
 import { AlignLeft, CalendarDays, MapPin, Repeat } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import CommentSection from '@/features/comment/components/CommentSection';
 import { useMyCouple } from '@/features/couple/hooks/useMyCouple';
 import { deleteEvent } from '@/features/event/apis/eventApi';
 import EventDot from '@/features/event/components/EventDot';
@@ -168,6 +169,15 @@ const EventDetailPage = () => {
         <p role="alert" className="text-sm text-partner">
           {getErrorMessage(remove.error)}
         </p>
+      )}
+
+      {/* 상대의 바쁨 일정은 내용이 안 보이므로 댓글도 없다 */}
+      {!event.busy && (
+        <CommentSection
+          eventId={event.id}
+          occurrence={event.occurrence}
+          privateNote={event.mine && (event.visibility === 'BUSY' || event.visibility === 'PRIVATE')}
+        />
       )}
     </div>
   );
