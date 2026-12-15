@@ -42,13 +42,15 @@ public class CoupleDto {
    * @param nickname        닉네임
    * @param profileImageUrl 프로필 이미지
    * @param birthday        생일
+   * @param color           일정 색 (없을 수 있음)
    */
   @Schema(description = "상대 정보")
   public record PartnerResponse(
       @Schema(description = "사용자 번호") Long id,
       @Schema(description = "닉네임") String nickname,
       @Schema(description = "프로필 이미지 URL") String profileImageUrl,
-      @Schema(description = "생일") LocalDate birthday) {
+      @Schema(description = "생일") LocalDate birthday,
+      @Schema(description = "일정 색 (없을 수 있음)", example = "#D9661F") String color) {
 
     /**
      * 사용자를 상대 정보로
@@ -58,7 +60,7 @@ public class CoupleDto {
      */
     public static PartnerResponse from(User user) {
       return new PartnerResponse(user.getId(), user.getNickname(), user.getProfileImageUrl(),
-          user.getBirthday());
+          user.getBirthday(), user.getColor());
     }
   }
 

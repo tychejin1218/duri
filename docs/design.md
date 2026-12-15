@@ -16,6 +16,8 @@
 | `kakao` | `#FEE500` | 카카오 로그인 버튼 배경 (카카오 가이드 필수색, 이 버튼에만) |
 | `kakao-ink` | `#191919` | 카카오 로그인 버튼 글자 (이 버튼에만) |
 
+`me`·`partner`는 기본값이다. 사용자가 설정에서 고른 색(팔레트 6색, docs/spec.md "색·시간대")을 앱이 루트 CSS 변수 `--color-me`·`--color-partner`로 덮어쓰므로, 화면 코드는 계속 `text-me`·`bg-partner/10` 같은 토큰 클래스만 쓴다. 팔레트 값을 직접 쓰는 곳은 설정 화면의 색 견본과 미리보기 점뿐이다.
+
 ## 타이포그래피
 
 - 폰트: Pretendard (fallback: system-ui)

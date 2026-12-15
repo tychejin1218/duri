@@ -10,6 +10,8 @@ export interface Partner {
   nickname: string;
   profileImageUrl: string | null;
   birthday: string | null;
+  /** 일정 색 #RRGGBB (정하지 않았으면 null) */
+  color: string | null;
 }
 
 /** GET /couples/me 응답 (duri-api CoupleDto.CoupleResponse) */

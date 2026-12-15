@@ -28,7 +28,7 @@ describe('CoupleGuard', () => {
   it('사귄 날이 없으면 홈에서 입력을 받는다', async () => {
     server.use(
       http.get('/api/couples/me', () =>
-        ok({ id: 10, partner: { id: 2, nickname: '지은', profileImageUrl: null, birthday: null }, startedOn: null, dday: null, connectedAt: '' }),
+        ok({ id: 10, partner: { id: 2, nickname: '지은', profileImageUrl: null, birthday: null, color: null }, startedOn: null, dday: null, connectedAt: '' }),
       ),
     );
     renderRoute('/');

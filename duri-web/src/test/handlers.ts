@@ -20,7 +20,7 @@ export const me: User = {
 
 export const couple: Couple = {
   id: 10,
-  partner: { id: 2, nickname: '지은', profileImageUrl: null, birthday: null },
+  partner: { id: 2, nickname: '지은', profileImageUrl: null, birthday: null, color: null },
   startedOn: '2026-01-01',
   dday: 100,
   connectedAt: '2026-01-01T00:00:00Z',

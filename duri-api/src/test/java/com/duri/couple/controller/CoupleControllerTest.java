@@ -60,11 +60,18 @@ class CoupleControllerTest extends IntegrationTestSupport {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data").doesNotExist());
 
+    mockMvc.perform(patch("/users/me")
+            .header(HttpHeaders.AUTHORIZATION, testUsers.bearer(minsu))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"color\":\"#D23F7A\"}"))
+        .andExpect(status().isOk());
+
     String code = issueCode(minsu);
     mockMvc.perform(post("/couples/invites/{code}/accept", code)
             .header(HttpHeaders.AUTHORIZATION, testUsers.bearer(jieun)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.partner.nickname").value("민수"))
+        .andExpect(jsonPath("$.data.partner.color").value("#D23F7A"))
         .andExpect(jsonPath("$.data.dday").doesNotExist());
 
     String startedOn = LocalDate.now(ZoneId.of("Asia/Seoul")).minusDays(9).toString();
@@ -75,7 +82,8 @@ class CoupleControllerTest extends IntegrationTestSupport {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.startedOn").value(startedOn))
         .andExpect(jsonPath("$.data.dday").value(10))
-        .andExpect(jsonPath("$.data.partner.nickname").value("지은"));
+        .andExpect(jsonPath("$.data.partner.nickname").value("지은"))
+        .andExpect(jsonPath("$.data.partner.color").doesNotExist());
 
     mockMvc.perform(delete("/couples/me").header(HttpHeaders.AUTHORIZATION, testUsers.bearer(jieun)))
         .andExpect(status().isOk());

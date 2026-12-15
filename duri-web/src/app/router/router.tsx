@@ -16,6 +16,7 @@ import { EventCreatePage, EventEditPage } from '@/features/event/pages/EventForm
 import HomePage from '@/features/home/pages/HomePage';
 import MyPage from '@/features/user/pages/MyPage';
 import ProfileEditPage from '@/features/user/pages/ProfileEditPage';
+import SettingsPage from '@/features/user/pages/SettingsPage';
 import { registerSessionExpiredHandler } from '@/shared/utils/sessionExpired';
 
 export const routes: RouteObject[] = [
@@ -48,6 +49,7 @@ export const routes: RouteObject[] = [
                   { path: '/anniversaries/:id/edit', element: <AnniversaryEditPage /> },
                   { path: '/my', element: <MyPage /> },
                   { path: '/my/profile', element: <ProfileEditPage /> },
+                  { path: '/my/settings', element: <SettingsPage /> },
                 ],
               },
             ],

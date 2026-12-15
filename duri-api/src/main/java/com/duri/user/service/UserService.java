@@ -1,7 +1,9 @@
 package com.duri.user.service;
 
+import com.duri.common.constants.ColorPalette;
 import com.duri.common.exception.ApiException;
 import com.duri.common.type.ApiStatus;
+import com.duri.domain.entity.Couple;
 import com.duri.domain.entity.User;
 import com.duri.domain.repository.CoupleRepository;
 import com.duri.domain.repository.UserRepository;
@@ -13,6 +15,8 @@ import java.time.Clock;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Locale;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,7 +51,8 @@ public class UserService {
    * @param userId  로그인 사용자 번호
    * @param request 수정 요청 (null 인 값은 그대로)
    * @return 수정된 사용자 응답
-   * @throws ApiException 타임존이 잘못됐거나 생일이 오늘 이후
+   * @throws ApiException 타임존이 잘못됐거나 생일이 오늘 이후, 색이 팔레트 밖이거나
+   *                      {@link ApiStatus#USER_COLOR_TAKEN 상대가 쓰는 색}
    */
   @Transactional
   public UserDto.UserResponse updateMe(Long userId, UserDto.UpdateRequest request) {
@@ -57,15 +62,35 @@ public class UserService {
         && !request.birthday().isBefore(LocalDate.now(clock.withZone(ZoneId.of(timezone))))) {
       throw new ApiException(ApiStatus.VALIDATION_INVALID_REQUEST, "생일은 오늘 이전이어야 합니다.");
     }
+    Optional<Couple> couple = coupleRepository.findActiveByUserId(userId);
+    if (request.color() != null) {
+      checkColor(request.color(), couple.map(c -> c.partnerIdOf(userId)).orElse(null));
+    }
     user.updateProfile(request.nickname(), request.birthday(), request.color(), request.timezone());
-    coupleRepository.findActiveByUserId(userId).ifPresent(couple -> realtimeNotifier.notify(
-        RealtimeMessage.of(RealtimeType.PARTNER_UPDATED, userId), couple.partnerIdOf(userId)));
+    couple.ifPresent(c -> realtimeNotifier.notify(
+        RealtimeMessage.of(RealtimeType.PARTNER_UPDATED, userId), c.partnerIdOf(userId)));
     return UserDto.UserResponse.from(user);
   }
 
   private User findUser(Long userId) {
     return userRepository.findById(userId)
         .orElseThrow(() -> new ApiException(ApiStatus.USER_NOT_FOUND));
+  }
+
+  /**
+   * 팔레트 안의 색인지, 상대가 이미 쓰는 색이 아닌지 확인한다
+   */
+  private void checkColor(String color, Long partnerId) {
+    if (!ColorPalette.contains(color)) {
+      throw new ApiException(ApiStatus.USER_COLOR_INVALID);
+    }
+    if (partnerId == null) {
+      return;
+    }
+    String partnerColor = findUser(partnerId).getColor();
+    if (color.toUpperCase(Locale.ROOT).equals(partnerColor)) {
+      throw new ApiException(ApiStatus.USER_COLOR_TAKEN);
+    }
   }
 
   private static String validZone(String timezone) {

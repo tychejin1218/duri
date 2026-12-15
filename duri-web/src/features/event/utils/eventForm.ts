@@ -1,6 +1,7 @@
 import { addHours, format } from 'date-fns';
 import type { CalendarEvent, EventInput, EventVisibility, RepeatFrequency } from '@/features/event/types/event';
 import { dayKey } from '@/features/event/utils/calendar';
+import { deviceTimezone } from '@/shared/utils/timezone';
 
 /** 폼 값. 날짜·시간은 브라우저 타임존 기준 문자열 */
 export interface EventFormValues {
@@ -57,8 +58,6 @@ export const eventToValues = (event: CalendarEvent): EventFormValues => {
   };
 };
 
-const browserTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-
 /** 폼 값을 API 요청으로. 시간 일정은 브라우저 타임존의 날짜·시간을 UTC 로 바꾼다 */
 export const valuesToInput = (values: EventFormValues): EventInput => {
   const common = {
@@ -66,7 +65,7 @@ export const valuesToInput = (values: EventFormValues): EventInput => {
     title: values.title.trim(),
     description: values.description.trim() || null,
     location: values.location.trim() || null,
-    timezone: browserTimezone(),
+    timezone: deviceTimezone(),
     repeat: values.repeat === 'NONE' ? null : { frequency: values.repeat, until: values.repeatUntil || null },
   };
   if (values.allDay) {

@@ -24,6 +24,7 @@ import {
 } from '@/shared/components/ui/alert-dialog';
 import { Button } from '@/shared/components/ui/button';
 import { formatKoreanDate } from '@/shared/utils/date';
+import { deviceTimezone } from '@/shared/utils/timezone';
 
 const PROVIDER_LABEL: Record<AuthProvider, string> = {
   KAKAO: '카카오 로그인',
@@ -70,6 +71,20 @@ const MyPage = () => {
             <p className="text-sm text-muted">{PROVIDER_LABEL[me.provider]}</p>
           </div>
           <span className="sr-only">프로필 수정</span>
+          <ChevronRight size={20} strokeWidth={1.7} className="text-muted" aria-hidden />
+        </Link>
+      )}
+
+      {me && (
+        <Link to="/my/settings" className="flex items-center gap-3 rounded-card border border-line p-4 active:bg-subtle">
+          <span aria-hidden className="size-3 rounded-full bg-me" />
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <p className="text-base font-medium">설정</p>
+            <p className="truncate text-sm text-muted">
+              일정 색 · {me.timezone}
+              {me.timezone !== deviceTimezone() && <span className="text-partner"> · 기기와 달라요</span>}
+            </p>
+          </div>
           <ChevronRight size={20} strokeWidth={1.7} className="text-muted" aria-hidden />
         </Link>
       )}
