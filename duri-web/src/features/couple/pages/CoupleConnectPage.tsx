@@ -14,8 +14,6 @@ import { getErrorMessage } from '@/shared/utils/apiError';
 import { copyText } from '@/shared/utils/copyText';
 
 const CODE_LENGTH = 6;
-/** 상대가 내 코드를 입력했는지 확인하는 간격 (실시간 알림은 WebSocket 단계에서) */
-const POLL_INTERVAL_MS = 3_000;
 
 const remainingText = (expiresAt: string) => {
   const minutes = Math.max(0, Math.floor((new Date(expiresAt).getTime() - Date.now()) / 60_000));
@@ -38,8 +36,8 @@ const CoupleConnectPage = () => {
   const [code, setCode] = useState(() => normalizeCode(takePendingInviteCode() ?? ''));
   const [notice, setNotice] = useState<string | null>(null);
 
-  // 상대가 내 코드를 입력하면 커플이 생긴다. 화면이 열려 있는 동안 주기적으로 확인한다
-  const { data: couple } = useMyCouple({ refetchInterval: POLL_INTERVAL_MS });
+  // 상대가 내 코드를 입력하면 COUPLE_CONNECTED 실시간 메시지가 커플 조회를 다시 불러와 홈으로 간다
+  const { data: couple } = useMyCouple();
   const invite = useQuery({ queryKey: ['couples', 'invite'], queryFn: postInvite, staleTime: 60_000, meta: { skipErrorNotify: true } });
   const accept = useMutation({
     mutationFn: postAcceptInvite,

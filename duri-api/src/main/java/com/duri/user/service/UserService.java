@@ -3,7 +3,11 @@ package com.duri.user.service;
 import com.duri.common.exception.ApiException;
 import com.duri.common.type.ApiStatus;
 import com.duri.domain.entity.User;
+import com.duri.domain.repository.CoupleRepository;
 import com.duri.domain.repository.UserRepository;
+import com.duri.realtime.RealtimeMessage;
+import com.duri.realtime.RealtimeNotifier;
+import com.duri.realtime.RealtimeType;
 import com.duri.user.dto.UserDto;
 import java.time.Clock;
 import java.time.DateTimeException;
@@ -21,7 +25,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserService {
 
   private final UserRepository userRepository;
+  private final CoupleRepository coupleRepository;
   private final Clock clock;
+  private final RealtimeNotifier realtimeNotifier;
 
   /**
    * 내 정보 조회
@@ -52,6 +58,8 @@ public class UserService {
       throw new ApiException(ApiStatus.VALIDATION_INVALID_REQUEST, "생일은 오늘 이전이어야 합니다.");
     }
     user.updateProfile(request.nickname(), request.birthday(), request.color(), request.timezone());
+    coupleRepository.findActiveByUserId(userId).ifPresent(couple -> realtimeNotifier.notify(
+        RealtimeMessage.of(RealtimeType.PARTNER_UPDATED, userId), couple.partnerIdOf(userId)));
     return UserDto.UserResponse.from(user);
   }
 

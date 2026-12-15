@@ -12,6 +12,9 @@ import com.duri.domain.entity.User;
 import com.duri.domain.repository.CoupleInviteRepository;
 import com.duri.domain.repository.CoupleRepository;
 import com.duri.domain.repository.UserRepository;
+import com.duri.realtime.RealtimeMessage;
+import com.duri.realtime.RealtimeNotifier;
+import com.duri.realtime.RealtimeType;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -45,6 +48,7 @@ public class CoupleService {
   private final InviteCodeGenerator inviteCodeGenerator;
   private final RedisComponent redisComponent;
   private final Clock clock;
+  private final RealtimeNotifier realtimeNotifier;
 
   /**
    * 초대 코드 발급. 아직 유효한 내 코드가 있으면 그 코드를 준다
@@ -87,7 +91,9 @@ public class CoupleService {
     closeOpenInvites(invite.getInviterId(), now);
     closeOpenInvites(userId, now);
     redisComponent.deleteKey(RedisKeys.COUPLE_INVITE_FAIL.key(userId));
-    return toResponse(reconnectOrCreate(invite.getInviterId(), userId, now), userId);
+    Couple couple = reconnectOrCreate(invite.getInviterId(), userId, now);
+    notifyCouple(RealtimeType.COUPLE_CONNECTED, couple, userId);
+    return toResponse(couple, userId);
   }
 
   /**
@@ -118,6 +124,7 @@ public class CoupleService {
     }
     Couple couple = findActiveCouple(userId);
     couple.changeStartedOn(startedOn);
+    notifyCouple(RealtimeType.COUPLE_UPDATED, couple, userId);
     return toResponse(couple, userId);
   }
 
@@ -129,7 +136,14 @@ public class CoupleService {
    */
   @Transactional
   public void disconnect(Long userId) {
-    findActiveCouple(userId).disconnect(clock.instant());
+    Couple couple = findActiveCouple(userId);
+    couple.disconnect(clock.instant());
+    notifyCouple(RealtimeType.COUPLE_DISCONNECTED, couple, userId);
+  }
+
+  private void notifyCouple(RealtimeType type, Couple couple, Long actorId) {
+    realtimeNotifier.notify(RealtimeMessage.of(type, actorId),
+        couple.getFirstUserId(), couple.getSecondUserId());
   }
 
   /**

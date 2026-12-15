@@ -1,7 +1,9 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
+import { REALTIME_DESTINATION } from '@/app/realtime/realtimeMessage';
 import { useAuthStore } from '@/app/stores/useAuthStore';
+import { FakeStompClient } from '@/test/fakeStomp';
 import { apiError, couple, ok } from '@/test/handlers';
 import { renderRoute } from '@/test/renderWithProviders';
 import { server } from '@/test/server';
@@ -36,6 +38,18 @@ describe('CoupleConnectPage', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
     expect(acceptedCode).toBe('ABC2D3');
+  });
+
+  it('상대가 내 코드를 입력하면 실시간 메시지로 알아채고 홈으로 간다', async () => {
+    const router = renderRoute('/couple/connect');
+    expect(await screen.findByText('K7MQ2P')).toBeInTheDocument();
+    const client = FakeStompClient.latest();
+    await client.connect();
+
+    connected = true;
+    client.emit(REALTIME_DESTINATION, { type: 'COUPLE_CONNECTED', actorId: 2 });
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
   });
 
   it('없는 코드면 서버 안내 문구를 보여준다', async () => {

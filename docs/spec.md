@@ -67,7 +67,7 @@ Spring Boot API (duri-api) ── OAuth 제공자(카카오·애플·구글)
 MySQL                    Redis
 ```
 
-서버를 여러 대로 늘리면 Redis Pub/Sub이 인스턴스 사이에 실시간 이벤트를 전달한다.
+실시간 이벤트는 처음부터 Redis Pub/Sub(채널 `duri:realtime`)을 거친다. 모든 서버가 구독해 자기에게 붙은 WebSocket 세션에 전달하므로 서버를 늘려도 구조가 같다.
 
 ## 5. 데이터 모델
 
@@ -94,7 +94,7 @@ ACTIVE 커플 보장: MySQL은 부분 유니크 인덱스가 없으므로 생성
 
 ## 6. API
 
-서버 context-path는 `/api`(포트 9091)이고 아래 경로는 그 뒤에 붙는다. 실시간은 STOMP 엔드포인트 `/api/ws`, 토픽 `/topic/couples/{coupleId}`.
+서버 context-path는 `/api`(포트 9091)이고 아래 경로는 그 뒤에 붙는다. 실시간은 STOMP 엔드포인트 `/api/ws`, 사용자 개인 큐 `/user/queue/changes`.
 
 | Method | Path | 설명 |
 | --- | --- | --- |
@@ -119,10 +119,20 @@ ACTIVE 커플 보장: MySQL은 부분 유니크 인덱스가 없으므로 생성
 WebSocket 메시지:
 
 ```json
-{ "type": "EVENT_UPDATED", "coupleId": 12, "eventId": 345, "actorId": 7, "version": 4 }
+{ "type": "EVENT_UPDATED", "eventId": 345, "actorId": 7 }
 ```
 
-타입: EVENT_CREATED / UPDATED / DELETED, COMMENT_CREATED, ANNIVERSARY_CHANGED, COUPLE_CONNECTED / DISCONNECTED. 클라이언트는 받으면 TanStack Query 캐시를 invalidate. 상대의 PRIVATE 일정 변경은 보내지 않는다.
+메시지는 바뀐 것만 알리고 데이터는 담지 않는다. 클라이언트는 받으면 TanStack Query 캐시를 invalidate 해 다시 조회한다. 서버가 받는 사람마다 공개 범위를 적용해 개인 큐로 보낸다. 행위자 자신(다른 탭·기기)도 받는다.
+
+| 타입 | 언제 | 받는 사람 |
+| --- | --- | --- |
+| EVENT_CREATED / UPDATED / DELETED | 일정 생성·수정(모든 범위)·삭제 | 만든 사람 + 상대(변경 전이나 후 공개 범위가 PRIVATE 가 아니면) |
+| COMMENT_CREATED / UPDATED / DELETED | 댓글 변경 (`commentId` 포함) | 일정이 SHARED·PUBLIC 이면 둘 다, BUSY·PRIVATE 면 만든 사람만 |
+| ANNIVERSARY_CHANGED | 직접 기념일 생성·수정·삭제 | 둘 다 |
+| COUPLE_CONNECTED / UPDATED / DISCONNECTED | 초대 수락 / 사귄 날 수정 / 연결 해제 | 둘 다 |
+| PARTNER_UPDATED | 프로필(닉네임·생일·색) 수정 | 상대 |
+
+해제 30일 후 정리 스케줄러는 보내지 않는다.
 
 인증:
 
@@ -158,8 +168,9 @@ WebSocket 메시지:
 - 반복 계산은 일정 타임존 기준. 종일 일정은 `LocalDate`.
 
 **실시간**
-- `@TransactionalEventListener(AFTER_COMMIT)` 후 STOMP 전송.
-- 구독 시 `ChannelInterceptor`에서 JWT 검증 + 커플 구성원 확인.
+- 서비스가 변경을 발행하면 `@TransactionalEventListener(AFTER_COMMIT)`가 Redis 로 보내고, 각 서버가 받아 STOMP 개인 큐로 전달한다. Redis 전송이 실패해도 요청은 이미 커밋됐으므로 로그만 남긴다.
+- STOMP CONNECT 프레임의 `Authorization: Bearer` 헤더를 `ChannelInterceptor`에서 검증한다. 구독은 `/user/queue/changes`만, 클라이언트 SEND 는 받지 않는다. 연결 중 토큰이 만료돼도 연결은 유지하고 다시 연결할 때 새 토큰을 쓴다.
+- 하트비트 10초. 클라이언트는 끊기면 5초 뒤 다시 연결하고, 다시 연결되면 놓친 변경에 대비해 캐시 전체를 invalidate 한다.
 - 동시 수정은 `@Version` 낙관적 락, 충돌 시 409.
 
 **공개 범위**
@@ -181,7 +192,6 @@ WebSocket 메시지:
 - 내용이 보이는 사람만 보고 쓴다. 우리 일정·전체 공개는 두 사람 모두, 바쁨·비공개는 만든 사람만(메모처럼). 상대의 비공개 일정은 404(`EVENT_NOT_FOUND`), 상대의 바쁨 일정은 403(`COMMENT_FORBIDDEN`). 공개 범위를 바꾸면 볼 수 있는 사람도 따라 바뀐다.
 - 수정·삭제는 작성자만(`COMMENT_FORBIDDEN`). 댓글이 없거나 그 일정을 더는 볼 수 없으면 `COMMENT_NOT_FOUND`. 삭제는 논리 삭제.
 - 반복 일정 수정 시 회차 키를 따라간다: "이후 일정 모두"는 자른 회차 이후 댓글을 새 시리즈로 옮기고 시작이 바뀐 만큼 회차 키를 민다. "전체"로 시작이 바뀌면 모든 댓글 회차 키를 같은 만큼 민다. 반복을 끄면 편집한 회차 댓글만 남기고(회차 키 NULL) 나머지는 지운다. 반복 아닌 일정을 반복으로 바꾸면 댓글은 첫 회차로 간다.
-- 실시간 반영은 WebSocket 단계에서. 지금은 작성·수정·삭제 후와 화면 포커스 때 다시 불러온다.
 
 **일정**
 - 모든 일정은 커플(`couple_id`)에 속하고 `owner_id`는 만든 사람이다. ACTIVE 커플이 없으면 일정 API 는 `COUPLE_NOT_FOUND`.
@@ -211,7 +221,7 @@ WebSocket 메시지:
 - 커플 행은 `user_a_id`=작은 id, `user_b_id`=큰 id로 정규화. 수락할 때 두 사용자 행을 id 순서로 잠그고(`FOR UPDATE`) ACTIVE 커플이 없는지 확인한다.
 - 재연결: 같은 두 사람이 해제 후 30일 안에 다시 연결하면 이전 커플을 ACTIVE로 되살려 사귄 날 등 공유 데이터를 복구한다. 30일이 지나면 새 커플.
 - 해제 30일 후 그 커플의 일정(개인 일정 포함)·회차 예외·댓글·기념일을 매일 04:00 UTC 스케줄러가 물리 삭제한다. 재연결 복구 기간과 같은 기준이다. 서버를 여러 대로 늘리면 ShedLock 을 붙인다. 기념일·댓글이 생기면 같은 작업에 더한다.
-- 커플이 없으면 FE는 탭 화면 대신 커플 연결 화면을 보여준다. 상대가 수락했는지는 연결 화면에서 `GET /couples/me`를 3초 간격으로 조회해 알아챈다(실시간은 3단계 WebSocket).
+- 커플이 없으면 FE는 탭 화면 대신 커플 연결 화면을 보여준다. 상대가 수락하면 COUPLE_CONNECTED 메시지로 알아채고 홈으로 간다.
 
 **알림 (2차)**
 - `@Scheduled` + ShedLock, 또는 Redis Sorted Set 대기열. 채널은 웹 푸시·이메일.

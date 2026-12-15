@@ -6,11 +6,13 @@ import com.duri.domain.entity.Couple;
 import com.duri.domain.entity.Event;
 import com.duri.domain.entity.EventException;
 import com.duri.domain.entity.EventScope;
+import com.duri.domain.entity.EventVisibility;
 import com.duri.domain.repository.CoupleRepository;
 import com.duri.domain.repository.EventExceptionRepository;
 import com.duri.domain.repository.EventRepository;
 import com.duri.event.dto.EventDto;
 import com.duri.event.repository.EventQueryRepository;
+import com.duri.realtime.RealtimeType;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -46,6 +48,7 @@ public class EventService {
   private final EventQueryRepository eventQueryRepository;
   private final CoupleRepository coupleRepository;
   private final EventEditor eventEditor;
+  private final EventAudience eventAudience;
 
   /**
    * 기간과 겹치는 일정 목록 (반복 일정은 회차마다 하나씩)
@@ -88,7 +91,7 @@ public class EventService {
    */
   @Transactional(readOnly = true)
   public EventDto.EventResponse getEvent(Long userId, Long eventId, Instant occurrence) {
-    Event event = findVisibleEvent(userId, eventId);
+    Event event = findVisibleEvent(findActiveCouple(userId), userId, eventId);
     return EventDto.EventResponse.of(event, occurrenceOf(event, occurrence), userId);
   }
 
@@ -103,6 +106,7 @@ public class EventService {
   public EventDto.EventResponse insertEvent(Long userId, EventDto.CreateRequest request) {
     Couple couple = findActiveCouple(userId);
     Event event = eventEditor.insert(couple.getId(), userId, request);
+    eventAudience.notifyEvent(RealtimeType.EVENT_CREATED, couple, event, event.getVisibility(), userId);
     return EventDto.EventResponse.of(event, firstOccurrence(event), userId);
   }
 
@@ -121,7 +125,8 @@ public class EventService {
   @Transactional
   public EventDto.EventResponse updateEvent(Long userId, Long eventId, EventScope scope,
       Instant occurrence, EventDto.UpdateRequest request) {
-    Event event = findVisibleEvent(userId, eventId);
+    Couple couple = findActiveCouple(userId);
+    Event event = findVisibleEvent(couple, userId, eventId);
     if (!event.isEditableBy(userId)
         || !event.isOwnedBy(userId) && request.visibility() != event.getVisibility()) {
       throw new ApiException(ApiStatus.EVENT_FORBIDDEN);
@@ -132,13 +137,17 @@ public class EventService {
     EventDto.CreateRequest values = request.toCreateRequest();
     EventRecurrence.Occurrence target = occurrenceOf(event, occurrence);
     EventScope effective = scopeOf(event, scope, target);
+    EventVisibility before = event.getVisibility();
     if (effective == EventScope.THIS) {
-      return EventDto.EventResponse.of(event, eventEditor.updateThis(event, target, values),
-          userId);
+      EventDto.EventResponse response = EventDto.EventResponse.of(event,
+          eventEditor.updateThis(event, target, values), userId);
+      eventAudience.notifyEvent(RealtimeType.EVENT_UPDATED, couple, event, before, userId);
+      return response;
     }
     Event saved = effective == EventScope.FOLLOWING
         ? eventEditor.updateFollowing(event, target, values)
         : eventEditor.updateAll(event, target, values);
+    eventAudience.notifyEvent(RealtimeType.EVENT_UPDATED, couple, saved, before, userId);
     return EventDto.EventResponse.of(saved, firstOccurrence(saved), userId);
   }
 
@@ -152,7 +161,8 @@ public class EventService {
    */
   @Transactional
   public void deleteEvent(Long userId, Long eventId, EventScope scope, Instant occurrence) {
-    Event event = findVisibleEvent(userId, eventId);
+    Couple couple = findActiveCouple(userId);
+    Event event = findVisibleEvent(couple, userId, eventId);
     if (!event.isEditableBy(userId)) {
       throw new ApiException(ApiStatus.EVENT_FORBIDDEN);
     }
@@ -165,6 +175,7 @@ public class EventService {
     } else {
       event.softDelete();
     }
+    eventAudience.notifyDeleted(effective, couple, event, userId);
   }
 
   /**
@@ -180,7 +191,7 @@ public class EventService {
    */
   @Transactional(readOnly = true)
   public Instant getCommentKey(Long userId, Long eventId, Instant occurrence) {
-    Event event = findVisibleEvent(userId, eventId);
+    Event event = findVisibleEvent(findActiveCouple(userId), userId, eventId);
     if (event.isBusyFor(userId)) {
       throw new ApiException(ApiStatus.COMMENT_FORBIDDEN);
     }
@@ -245,8 +256,7 @@ public class EventService {
         .orElseThrow(() -> new ApiException(ApiStatus.COUPLE_NOT_FOUND));
   }
 
-  private Event findVisibleEvent(Long userId, Long eventId) {
-    Couple couple = findActiveCouple(userId);
+  private Event findVisibleEvent(Couple couple, Long userId, Long eventId) {
     return eventRepository.findById(eventId)
         .filter(event -> event.getCoupleId().equals(couple.getId()))
         .filter(event -> event.isVisibleTo(userId))

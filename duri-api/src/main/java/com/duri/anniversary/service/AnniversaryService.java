@@ -9,6 +9,9 @@ import com.duri.domain.entity.User;
 import com.duri.domain.repository.AnniversaryRepository;
 import com.duri.domain.repository.CoupleRepository;
 import com.duri.domain.repository.UserRepository;
+import com.duri.realtime.RealtimeMessage;
+import com.duri.realtime.RealtimeNotifier;
+import com.duri.realtime.RealtimeType;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -34,6 +37,7 @@ public class AnniversaryService {
   private final CoupleRepository coupleRepository;
   private final UserRepository userRepository;
   private final Clock clock;
+  private final RealtimeNotifier realtimeNotifier;
 
   /**
    * 기간 안의 기념일 회차 (자동 + 생일 + 직접 추가)
@@ -72,7 +76,8 @@ public class AnniversaryService {
    */
   @Transactional(readOnly = true)
   public AnniversaryDto.AnniversaryResponse getAnniversary(Long userId, Long anniversaryId) {
-    return AnniversaryDto.AnniversaryResponse.from(findCoupleAnniversary(userId, anniversaryId));
+    return AnniversaryDto.AnniversaryResponse.from(
+        findCoupleAnniversary(findActiveCouple(userId), anniversaryId));
   }
 
   /**
@@ -88,6 +93,7 @@ public class AnniversaryService {
     Couple couple = findActiveCouple(userId);
     Anniversary anniversary = anniversaryRepository.save(Anniversary.create(couple.getId(), userId,
         request.title().strip(), request.date(), request.repeatYearly()));
+    notifyChanged(couple, userId);
     return AnniversaryDto.AnniversaryResponse.from(anniversary);
   }
 
@@ -102,8 +108,10 @@ public class AnniversaryService {
   @Transactional
   public AnniversaryDto.AnniversaryResponse updateAnniversary(Long userId, Long anniversaryId,
       AnniversaryDto.UpsertRequest request) {
-    Anniversary anniversary = findCoupleAnniversary(userId, anniversaryId);
+    Couple couple = findActiveCouple(userId);
+    Anniversary anniversary = findCoupleAnniversary(couple, anniversaryId);
     anniversary.update(request.title().strip(), request.date(), request.repeatYearly());
+    notifyChanged(couple, userId);
     return AnniversaryDto.AnniversaryResponse.from(anniversary);
   }
 
@@ -115,11 +123,17 @@ public class AnniversaryService {
    */
   @Transactional
   public void deleteAnniversary(Long userId, Long anniversaryId) {
-    findCoupleAnniversary(userId, anniversaryId).softDelete();
+    Couple couple = findActiveCouple(userId);
+    findCoupleAnniversary(couple, anniversaryId).softDelete();
+    notifyChanged(couple, userId);
   }
 
-  private Anniversary findCoupleAnniversary(Long userId, Long anniversaryId) {
-    Couple couple = findActiveCouple(userId);
+  private void notifyChanged(Couple couple, Long actorId) {
+    realtimeNotifier.notify(RealtimeMessage.of(RealtimeType.ANNIVERSARY_CHANGED, actorId),
+        couple.getFirstUserId(), couple.getSecondUserId());
+  }
+
+  private Anniversary findCoupleAnniversary(Couple couple, Long anniversaryId) {
     return anniversaryRepository.findById(anniversaryId)
         .filter(anniversary -> anniversary.getCoupleId().equals(couple.getId()))
         .orElseThrow(() -> new ApiException(ApiStatus.ANNIVERSARY_NOT_FOUND));

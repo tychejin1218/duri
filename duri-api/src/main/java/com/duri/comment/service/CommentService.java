@@ -5,7 +5,11 @@ import com.duri.common.exception.ApiException;
 import com.duri.common.type.ApiStatus;
 import com.duri.domain.entity.EventComment;
 import com.duri.domain.repository.EventCommentRepository;
+import com.duri.event.service.EventAudience;
 import com.duri.event.service.EventService;
+import com.duri.realtime.RealtimeMessage;
+import com.duri.realtime.RealtimeNotifier;
+import com.duri.realtime.RealtimeType;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
@@ -23,7 +27,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class CommentService {
 
   private final EventService eventService;
+  private final EventAudience eventAudience;
   private final EventCommentRepository eventCommentRepository;
+  private final RealtimeNotifier realtimeNotifier;
 
   /**
    * 일정(회차)의 댓글 목록 (오래된 순)
@@ -60,6 +66,7 @@ public class CommentService {
     Instant key = eventService.getCommentKey(userId, eventId, occurrence);
     EventComment comment = eventCommentRepository.saveAndFlush(
         EventComment.of(eventId, userId, key, request.content().strip()));
+    notifyComment(RealtimeType.COMMENT_CREATED, comment, userId);
     return CommentDto.CommentResponse.from(comment, userId);
   }
 
@@ -76,7 +83,9 @@ public class CommentService {
       CommentDto.CommentRequest request) {
     EventComment comment = findWritableComment(userId, commentId);
     comment.edit(request.content().strip());
-    return CommentDto.CommentResponse.from(eventCommentRepository.saveAndFlush(comment), userId);
+    EventComment saved = eventCommentRepository.saveAndFlush(comment);
+    notifyComment(RealtimeType.COMMENT_UPDATED, saved, userId);
+    return CommentDto.CommentResponse.from(saved, userId);
   }
 
   /**
@@ -87,7 +96,15 @@ public class CommentService {
    */
   @Transactional
   public void deleteComment(Long userId, Long commentId) {
-    findWritableComment(userId, commentId).softDelete();
+    EventComment comment = findWritableComment(userId, commentId);
+    comment.softDelete();
+    notifyComment(RealtimeType.COMMENT_DELETED, comment, userId);
+  }
+
+  private void notifyComment(RealtimeType type, EventComment comment, Long actorId) {
+    realtimeNotifier.notify(
+        RealtimeMessage.ofComment(type, comment.getEventId(), comment.getId(), actorId),
+        eventAudience.getCommentAudience(comment.getEventId()).toArray(Long[]::new));
   }
 
   private EventComment findWritableComment(Long userId, Long commentId) {
