@@ -2,8 +2,9 @@
 
 커플 캘린더 서비스 **Duri**의 모노레포. 작업 전 아래 문서를 기준으로 삼는다.
 
-- 기획·도메인·API: `docs/spec.md`
+- 기획·도메인(무엇을, 왜): `docs/spec.md`
 - 디자인 규칙: `docs/design.md`
+- 현재 구현(어떻게): `docs/architecture.md`(구성·코드 위치), `docs/db.md`(테이블·Redis 키), `docs/flows.md`(로그인·커플·공개 범위·반복·실시간·충돌 흐름), `docs/api.md`(API 목록·오류 코드. 필드는 Swagger 기준)
 
 ## 구조
 
@@ -59,4 +60,5 @@
 
 - 한 번에 한 기능(또는 한 화면)씩: 백엔드 API → 테스트 → 프론트 화면
 - 기획과 다르게 구현해야 하면 `docs/spec.md`를 먼저 수정
+- 기능을 마치면 바뀐 부분을 구현 문서에도 반영한다: 마이그레이션 → `db.md`, API·`ApiStatus` → `api.md`와 `*ControllerDocs`, 흐름 → `flows.md`, 새 패키지·폴더 → `architecture.md`
 - 커밋 메시지는 한국어 가능, 형식: `feat: 커플 초대 코드 발급 API`

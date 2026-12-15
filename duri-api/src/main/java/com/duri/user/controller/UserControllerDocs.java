@@ -28,7 +28,8 @@ public interface UserControllerDocs {
    * @param request 수정할 값 (보낸 값만 바뀐다)
    * @return 수정된 사용자
    */
-  @Operation(summary = "내 정보 수정", description = "닉네임, 생일, 색, 타임존 중 보낸 값만 바꾼다.")
+  @Operation(summary = "내 정보 수정", description = "닉네임, 생일, 색, 타임존 중 보낸 값만 바꾼다. "
+      + "색은 팔레트 6색만(아니면 400 USER_COLOR_INVALID), 상대가 쓰는 색은 409 USER_COLOR_TAKEN.")
   BaseResponse<UserDto.UserResponse> updateMe(
       @Parameter(hidden = true) Long userId, UserDto.UpdateRequest request);
 }

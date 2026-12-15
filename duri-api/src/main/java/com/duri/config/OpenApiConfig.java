@@ -22,6 +22,9 @@ public class OpenApiConfig {
 
   private static final String BEARER_AUTH = "bearerAuth";
 
+  /** 일정 아래 댓글 경로. 일정 그룹에서 빼고 댓글 그룹에 넣는다 */
+  private static final String COMMENTS_UNDER_EVENT = "/events/*/comments";
+
   /**
    * OpenAPI 기본 정보 및 JWT Bearer 인증 스키마 설정
    *
@@ -91,6 +94,7 @@ public class OpenApiConfig {
     return GroupedOpenApi.builder()
         .group("일정 API")
         .pathsToMatch("/events/**")
+        .pathsToExclude(COMMENTS_UNDER_EVENT)
         .build();
   }
 
@@ -104,6 +108,19 @@ public class OpenApiConfig {
     return GroupedOpenApi.builder()
         .group("기념일 API")
         .pathsToMatch("/anniversaries/**")
+        .build();
+  }
+
+  /**
+   * 댓글 API 그룹 (일정 아래 목록·작성과 댓글 수정·삭제)
+   *
+   * @return GroupedOpenApi
+   */
+  @Bean
+  public GroupedOpenApi commentApi() {
+    return GroupedOpenApi.builder()
+        .group("댓글 API")
+        .pathsToMatch(COMMENTS_UNDER_EVENT, "/comments/**")
         .build();
   }
 }

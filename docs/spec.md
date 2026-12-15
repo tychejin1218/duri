@@ -1,6 +1,8 @@
 # Duri (두리) — 커플 캘린더 서비스 기획서
 
 > 원본: Claude Docs "커플 캘린더 서비스 개발 기획서" (2026-12-01 기준). 이 파일이 개발 기준 문서다. 변경 시 이 파일을 먼저 고친다.
+>
+> 지금 코드가 어떻게 짜여 있는지는 구현 문서를 본다: [architecture.md](architecture.md), [db.md](db.md), [flows.md](flows.md), [api.md](api.md).
 
 ## 1. 개요
 
