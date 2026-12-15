@@ -234,7 +234,9 @@ DB는 아니지만 상태를 저장하는 곳이라 같이 적는다. 정의는 
 
 | 키 | 값 | TTL |
 | --- | --- | --- |
-| `DURI:AUTH:REFRESH_TOKEN:{사용자 번호}` | 현재 유효한 리프레시 토큰 (사용자당 하나) | 미활동 만료 30일 |
+| `DURI:AUTH:REFRESH_TOKEN:{사용자 번호}:{세션 번호}` | 그 세션(기기)의 현재 리프레시 토큰 | 미활동 만료 30일 (갱신마다 연장) |
+| `DURI:AUTH:SESSION:{사용자 번호}:{세션 번호}` | 기기 정보 JSON: `device`, `mobile`, `createdAt`, `lastUsedAt` | 리프레시 토큰과 같음 |
+| `DURI:AUTH:SESSIONS:{사용자 번호}` | 그 사용자의 세션 번호 집합 (최대 10개). 목록을 볼 때 만료된 번호를 정리 | 마지막으로 연장한 세션과 같음 |
 | `DURI:AUTH:ACCESS_TOKEN_DENY:{jti}` | 로그아웃한 액세스 토큰 차단 표시 | 토큰 남은 유효 시간 |
 | `DURI:AUTH:OAUTH_AUTH_REQUEST:{state}` | 소셜 로그인 인가 요청 | 10분 |
 | `DURI:COUPLE:INVITE_FAIL:{사용자 번호}` | 초대 코드 입력 실패 횟수 | 1시간 |

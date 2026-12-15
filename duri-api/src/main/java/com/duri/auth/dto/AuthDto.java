@@ -1,7 +1,9 @@
 package com.duri.auth.dto;
 
+import com.duri.auth.support.AuthSessionStore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
+import java.time.Instant;
 
 /**
  * 인증 DTO
@@ -63,5 +65,37 @@ public class AuthDto {
   @Schema(description = "개발 로그인 요청")
   public record DevLoginRequest(
       @Schema(description = "개발 계정", example = "A") @NotNull DevAccount account) {
+  }
+
+  /**
+   * 로그인된 기기
+   *
+   * @param id         세션 번호
+   * @param device     기기 이름
+   * @param mobile     휴대폰·태블릿 여부
+   * @param createdAt  로그인 시각
+   * @param lastUsedAt 마지막 사용 시각
+   * @param current    요청한 기기인지
+   */
+  @Schema(description = "로그인된 기기")
+  public record SessionResponse(
+      @Schema(description = "세션 번호") String id,
+      @Schema(description = "기기 이름 (User-Agent 로 만든다)", example = "Chrome · macOS") String device,
+      @Schema(description = "휴대폰·태블릿 여부") boolean mobile,
+      @Schema(description = "로그인 시각 (UTC)") Instant createdAt,
+      @Schema(description = "마지막 사용 시각 (토큰 갱신 기준, UTC)") Instant lastUsedAt,
+      @Schema(description = "이 기기인지") boolean current) {
+
+    /**
+     * 세션을 응답으로
+     *
+     * @param session          세션
+     * @param currentSessionId 요청한 기기의 세션 번호
+     * @return 응답
+     */
+    public static SessionResponse from(AuthSessionStore.Session session, String currentSessionId) {
+      return new SessionResponse(session.id(), session.device(), session.mobile(),
+          session.createdAt(), session.lastUsedAt(), session.id().equals(currentSessionId));
+    }
   }
 }

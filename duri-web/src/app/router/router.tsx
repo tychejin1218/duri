@@ -14,6 +14,7 @@ import CalendarPage from '@/features/event/pages/CalendarPage';
 import EventDetailPage from '@/features/event/pages/EventDetailPage';
 import { EventCreatePage, EventEditPage } from '@/features/event/pages/EventFormPage';
 import HomePage from '@/features/home/pages/HomePage';
+import DevicesPage from '@/features/user/pages/DevicesPage';
 import MyPage from '@/features/user/pages/MyPage';
 import ProfileEditPage from '@/features/user/pages/ProfileEditPage';
 import SettingsPage from '@/features/user/pages/SettingsPage';
@@ -50,6 +51,7 @@ export const routes: RouteObject[] = [
                   { path: '/my', element: <MyPage /> },
                   { path: '/my/profile', element: <ProfileEditPage /> },
                   { path: '/my/settings', element: <SettingsPage /> },
+                  { path: '/my/devices', element: <DevicesPage /> },
                 ],
               },
             ],

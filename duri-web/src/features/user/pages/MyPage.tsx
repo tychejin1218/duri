@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, MonitorSmartphone } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/app/stores/useAuthStore';
 import { postLogout } from '@/features/auth/apis/authApi';
+import { useSessions } from '@/features/auth/hooks/useSessions';
 import { deleteCouple } from '@/features/couple/apis/coupleApi';
 import StartedOnForm from '@/features/couple/components/StartedOnForm';
 import { myCoupleQueryKey, useMyCouple } from '@/features/couple/hooks/useMyCouple';
@@ -37,6 +38,7 @@ const PROVIDER_LABEL: Record<AuthProvider, string> = {
 const MyPage = () => {
   const { data: me, isError } = useMe();
   const { data: couple } = useMyCouple();
+  const { data: sessions } = useSessions();
   const [editingStartedOn, setEditingStartedOn] = useState(false);
   const clear = useAuthStore((state) => state.clear);
   const queryClient = useQueryClient();
@@ -84,6 +86,17 @@ const MyPage = () => {
               일정 색 · {me.timezone}
               {me.timezone !== deviceTimezone() && <span className="text-partner"> · 기기와 달라요</span>}
             </p>
+          </div>
+          <ChevronRight size={20} strokeWidth={1.7} className="text-muted" aria-hidden />
+        </Link>
+      )}
+
+      {me && (
+        <Link to="/my/devices" className="flex items-center gap-3 rounded-card border border-line p-4 active:bg-subtle">
+          <MonitorSmartphone size={20} strokeWidth={1.7} className="text-muted" aria-hidden />
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <p className="text-base font-medium">로그인된 기기</p>
+            <p className="truncate text-sm text-muted">{sessions ? `${sessions.length}대` : '기기별로 로그아웃할 수 있어요'}</p>
           </div>
           <ChevronRight size={20} strokeWidth={1.7} className="text-muted" aria-hidden />
         </Link>

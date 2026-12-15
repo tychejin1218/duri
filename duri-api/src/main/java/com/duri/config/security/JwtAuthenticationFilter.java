@@ -1,5 +1,6 @@
 package com.duri.config.security;
 
+import com.duri.auth.support.AuthSessionStore;
 import com.duri.common.component.RedisComponent;
 import com.duri.common.type.RedisKeys;
 import com.duri.config.jwt.JwtTokenProvider;
@@ -31,10 +32,14 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
+  /** 인증된 요청의 세션 번호를 담는 요청 속성 이름 (컨트롤러는 {@code @RequestAttribute} 로 읽는다) */
+  public static final String SESSION_ID_ATTRIBUTE = "duri.sessionId";
+
   private static final String BEARER_PREFIX = "Bearer ";
 
   private final JwtTokenProvider jwtTokenProvider;
   private final RedisComponent redisComponent;
+  private final AuthSessionStore authSessionStore;
 
   @Override
   protected void doFilterInternal(
@@ -45,11 +50,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     String token = resolveToken(request);
     Claims claims = StringUtils.isNotBlank(token) ? jwtTokenProvider.getValidClaims(token) : null;
     Long userId = claims == null ? null : JwtTokenProvider.userIdOf(claims);
-    if (userId != null && !isDenied(claims)) {
+    String sessionId = claims == null ? null : JwtTokenProvider.sessionIdOf(claims);
+    // 세션이 지워졌으면(로그아웃, 다른 기기에서 로그아웃시킴) 액세스 토큰이 아직 유효해도 거부한다
+    if (userId != null && !isDenied(claims) && authSessionStore.exists(userId, sessionId)) {
       UsernamePasswordAuthenticationToken authentication =
           new UsernamePasswordAuthenticationToken(userId, null, List.of());
       SecurityContextHolder.getContext().setAuthentication(authentication);
       MDC.put(TraceIdFilter.MEMBER_MDC_KEY, String.valueOf(userId));
+      request.setAttribute(SESSION_ID_ATTRIBUTE, sessionId);
     }
 
     filterChain.doFilter(request, response);

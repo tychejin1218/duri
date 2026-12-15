@@ -41,6 +41,7 @@ public enum ApiStatus {
   // 인증
   AUTH_UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "인증 정보가 유효하지 않습니다. 다시 로그인해주세요."),
   AUTH_REFRESH_TOKEN_INVALID(HttpStatus.UNAUTHORIZED, "로그인이 만료되었습니다. 다시 로그인해주세요."),
+  AUTH_SESSION_NOT_FOUND(HttpStatus.NOT_FOUND, "로그인된 기기를 찾을 수 없습니다."),
 
   // 사용자
   USER_NOT_FOUND(HttpStatus.NOT_FOUND, "존재하지 않는 사용자입니다."),

@@ -1,5 +1,6 @@
 package com.duri.config.security;
 
+import com.duri.auth.support.AuthSessionStore;
 import com.duri.common.component.RedisComponent;
 import com.duri.config.jwt.JwtTokenProvider;
 import com.duri.config.security.oauth.NoOpOauthAuthorizedClientRepository;
@@ -63,6 +64,7 @@ public class SecurityConfig {
 
   private final JwtTokenProvider jwtTokenProvider;
   private final RedisComponent redisComponent;
+  private final AuthSessionStore authSessionStore;
   private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
   private final JwtAccessDeniedHandler jwtAccessDeniedHandler;
   private final RedisOauthAuthorizationRequestRepository authorizationRequestRepository;
@@ -100,7 +102,7 @@ public class SecurityConfig {
             .successHandler(oauthLoginSuccessHandler)
             .failureHandler(oauthLoginFailureHandler))
         .addFilterBefore(
-            new JwtAuthenticationFilter(jwtTokenProvider, redisComponent),
+            new JwtAuthenticationFilter(jwtTokenProvider, redisComponent, authSessionStore),
             UsernamePasswordAuthenticationFilter.class);
 
     return http.build();

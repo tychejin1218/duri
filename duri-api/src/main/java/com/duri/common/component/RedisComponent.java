@@ -1,6 +1,7 @@
 package com.duri.common.component;
 
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -123,6 +124,53 @@ public class RedisComponent {
     } catch (Exception e) {
       log.error("[increment] 실패 - key: {}, message: {}", key, e.getMessage(), e);
       return null;
+    }
+  }
+
+  /**
+   * 집합에 값 추가 후 집합 TTL 을 다시 건다
+   *
+   * @param key      Redis 키
+   * @param member   추가할 값
+   * @param duration TTL
+   * @param unit     TTL 단위
+   */
+  public void addToSet(String key, String member, long duration, TimeUnit unit) {
+    try {
+      stringRedisTemplate.opsForSet().add(key, member);
+      stringRedisTemplate.expire(key, duration, unit);
+    } catch (Exception e) {
+      log.error("[addToSet] 실패 - key: {}, message: {}", key, e.getMessage(), e);
+    }
+  }
+
+  /**
+   * 집합의 모든 값
+   *
+   * @param key Redis 키
+   * @return 값들, 없거나 오류면 빈 집합
+   */
+  public Set<String> getSetMembers(String key) {
+    try {
+      Set<String> members = stringRedisTemplate.opsForSet().members(key);
+      return members == null ? Set.of() : members;
+    } catch (Exception e) {
+      log.error("[getSetMembers] 실패 - key: {}, message: {}", key, e.getMessage(), e);
+      return Set.of();
+    }
+  }
+
+  /**
+   * 집합에서 값 제거
+   *
+   * @param key     Redis 키
+   * @param members 제거할 값
+   */
+  public void removeFromSet(String key, Object... members) {
+    try {
+      stringRedisTemplate.opsForSet().remove(key, members);
+    } catch (Exception e) {
+      log.error("[removeFromSet] 실패 - key: {}, message: {}", key, e.getMessage(), e);
     }
   }
 }

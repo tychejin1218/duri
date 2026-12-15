@@ -16,3 +16,24 @@ export const postDevLogin = (account: DevAccount): Promise<string> =>
 
 /** 로그아웃. 실패해도 화면은 로그아웃 처리한다 */
 export const postLogout = (): Promise<void> => api.post('/auth/logout').then(() => undefined);
+
+/** 로그인된 기기 (세션) */
+export interface AuthSession {
+  id: string;
+  /** 예: "Chrome · macOS" */
+  device: string;
+  mobile: boolean;
+  createdAt: string;
+  lastUsedAt: string;
+  /** 지금 이 기기인지 */
+  current: boolean;
+}
+
+/** 로그인된 기기 목록 (이 기기 먼저, 나머지는 마지막 사용 최신순) */
+export const getSessionList = (): Promise<AuthSession[]> => api.get<ApiResponse<AuthSession[]>>('/auth/sessions').then((res) => res.data.data);
+
+/** 그 기기 로그아웃 */
+export const deleteSession = (id: string): Promise<void> => api.delete(`/auth/sessions/${encodeURIComponent(id)}`).then(() => undefined);
+
+/** 이 기기를 빼고 모두 로그아웃 */
+export const deleteOtherSessions = (): Promise<void> => api.delete('/auth/sessions').then(() => undefined);

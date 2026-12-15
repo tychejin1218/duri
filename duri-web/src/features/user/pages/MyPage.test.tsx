@@ -9,6 +9,24 @@ import { server } from '@/test/server';
 describe('MyPage', () => {
   beforeEach(() => useAuthStore.getState().setAccessToken('token'));
 
+  it('로그인된 기기 수를 보여주고 누르면 기기 화면으로 간다', async () => {
+    const session = { device: 'Chrome · macOS', mobile: false, createdAt: new Date().toISOString(), lastUsedAt: new Date().toISOString() };
+    server.use(
+      http.get('/api/auth/sessions', () =>
+        ok([
+          { ...session, id: 'a', current: true },
+          { ...session, id: 'b', current: false },
+        ]),
+      ),
+    );
+    const router = renderRoute('/my');
+
+    expect(await screen.findByText('2대')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: /로그인된 기기/ }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/my/devices'));
+  });
+
   it('연결 해제는 확인 후 해제하고 연결 화면으로 보낸다', async () => {
     let deleted = false;
     server.use(

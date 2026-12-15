@@ -2,6 +2,7 @@ package com.duri.auth.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -9,7 +10,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.duri.auth.support.RefreshTokenCookie;
+import com.duri.config.jwt.JwtTokenProvider;
+import com.duri.domain.entity.User;
 import com.duri.support.IntegrationTestSupport;
+import com.duri.support.TestUsers;
 import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,6 +34,12 @@ class AuthControllerTest extends IntegrationTestSupport {
   private WebApplicationContext wac;
 
   private MockMvc mockMvc;
+
+  @Autowired
+  private TestUsers testUsers;
+
+  @Autowired
+  private JwtTokenProvider jwtTokenProvider;
 
   @BeforeEach
   void setup() {
@@ -144,5 +154,80 @@ class AuthControllerTest extends IntegrationTestSupport {
         .andReturn();
 
     assertThat(result.getRequest().getSession(false)).isNull();
+  }
+
+  @Test
+  @DisplayName("GET /auth/sessions - 같은 사용자의 두 기기, 이 기기 먼저")
+  void getSessionList() throws Exception {
+    User user = testUsers.create("두리");
+    String laptop = testUsers.bearer(user);
+    String phone = testUsers.bearer(user);
+
+    mockMvc.perform(get("/auth/sessions").header(HttpHeaders.AUTHORIZATION, laptop))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.length()").value(2))
+        .andExpect(jsonPath("$.data[0].id").value(sessionIdOf(laptop)))
+        .andExpect(jsonPath("$.data[0].current").value(true))
+        .andExpect(jsonPath("$.data[1].id").value(sessionIdOf(phone)))
+        .andExpect(jsonPath("$.data[1].current").value(false));
+  }
+
+  @Test
+  @DisplayName("DELETE /auth/sessions/{id} - 그 기기의 액세스 토큰은 바로 401, 이 기기는 그대로")
+  void deleteSession() throws Exception {
+    User user = testUsers.create("두리");
+    String laptop = testUsers.bearer(user);
+    String phone = testUsers.bearer(user);
+
+    mockMvc.perform(delete("/auth/sessions/" + sessionIdOf(phone))
+            .header(HttpHeaders.AUTHORIZATION, laptop))
+        .andExpect(status().isOk());
+
+    mockMvc.perform(get("/users/me").header(HttpHeaders.AUTHORIZATION, phone))
+        .andExpect(status().isUnauthorized());
+    mockMvc.perform(get("/users/me").header(HttpHeaders.AUTHORIZATION, laptop))
+        .andExpect(status().isOk());
+  }
+
+  @Test
+  @DisplayName("DELETE /auth/sessions/{id} - 없는 세션 404 AUTH_SESSION_NOT_FOUND")
+  void deleteSession_notFound() throws Exception {
+    String laptop = testUsers.bearer(testUsers.create("두리"));
+
+    mockMvc.perform(delete("/auth/sessions/no-such-session")
+            .header(HttpHeaders.AUTHORIZATION, laptop))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.statusCode").value("AUTH_SESSION_NOT_FOUND"));
+  }
+
+  @Test
+  @DisplayName("DELETE /auth/sessions - 다른 기기 모두 401, 이 기기만 남는다")
+  void deleteOtherSessions() throws Exception {
+    User user = testUsers.create("두리");
+    String laptop = testUsers.bearer(user);
+    String phone = testUsers.bearer(user);
+    String tablet = testUsers.bearer(user);
+
+    mockMvc.perform(delete("/auth/sessions").header(HttpHeaders.AUTHORIZATION, laptop))
+        .andExpect(status().isOk());
+
+    mockMvc.perform(get("/users/me").header(HttpHeaders.AUTHORIZATION, phone))
+        .andExpect(status().isUnauthorized());
+    mockMvc.perform(get("/users/me").header(HttpHeaders.AUTHORIZATION, tablet))
+        .andExpect(status().isUnauthorized());
+    mockMvc.perform(get("/auth/sessions").header(HttpHeaders.AUTHORIZATION, laptop))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.length()").value(1));
+  }
+
+  @Test
+  @DisplayName("GET /auth/sessions - 토큰 없으면 401")
+  void getSessionList_unauthorized() throws Exception {
+    mockMvc.perform(get("/auth/sessions")).andExpect(status().isUnauthorized());
+  }
+
+  private String sessionIdOf(String bearer) {
+    return JwtTokenProvider.sessionIdOf(
+        jwtTokenProvider.getValidClaims(bearer.substring("Bearer ".length())));
   }
 }

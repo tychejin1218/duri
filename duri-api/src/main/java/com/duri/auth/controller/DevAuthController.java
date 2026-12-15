@@ -10,8 +10,10 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
+import org.springframework.http.HttpHeaders;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -41,8 +43,10 @@ public class DevAuthController {
   @Operation(summary = "개발 계정 로그인", description = "개발 계정이 없으면 만들고 로그인한다.")
   @PostMapping("/dev-login")
   public BaseResponse<AuthDto.AccessTokenResponse> devLogin(
-      @RequestBody @Valid AuthDto.DevLoginRequest request, HttpServletResponse response) {
-    AuthDto.TokenPair tokenPair = authService.loginDev(request.account());
+      @RequestBody @Valid AuthDto.DevLoginRequest request,
+      @RequestHeader(name = HttpHeaders.USER_AGENT, required = false) String userAgent,
+      HttpServletResponse response) {
+    AuthDto.TokenPair tokenPair = authService.loginDev(request.account(), userAgent);
     refreshTokenCookie.write(response, tokenPair.refreshToken());
     return BaseResponse.ok(AuthDto.AccessTokenResponse.from(tokenPair));
   }

@@ -8,6 +8,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
@@ -38,7 +39,8 @@ public class OauthLoginSuccessHandler implements AuthenticationSuccessHandler {
     OauthUserInfo userInfo = OauthUserInfo.of(
         token.getAuthorizedClientRegistrationId(), token.getPrincipal().getAttributes());
 
-    AuthDto.TokenPair tokenPair = authService.loginWithOauth(userInfo);
+    AuthDto.TokenPair tokenPair = authService.loginWithOauth(userInfo,
+        request.getHeader(HttpHeaders.USER_AGENT));
     refreshTokenCookie.write(response, tokenPair.refreshToken());
     response.sendRedirect(authProperties.frontendUrl() + CALLBACK_PATH);
   }

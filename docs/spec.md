@@ -103,6 +103,7 @@ ACTIVE 커플 보장: MySQL은 부분 유니크 인덱스가 없으므로 생성
 | GET | /oauth2/authorization/{provider} | 소셜 로그인 시작 (kakao, google. apple 은 추후) |
 | POST | /auth/refresh, /auth/logout | 토큰 갱신·로그아웃 (리프레시 토큰은 httpOnly 쿠키) |
 | POST | /auth/dev-login | 개발 계정 A/B 로그인 (local 프로파일 전용) |
+| GET / DELETE | /auth/sessions, /auth/sessions/{id} | 로그인된 기기 목록 / 이 기기 빼고 모두 로그아웃 / 그 기기 로그아웃 |
 | GET / PATCH | /users/me | 내 정보 / 부분 수정(닉네임·생일·색·타임존) |
 | POST | /couples/invites | 초대 코드 발급 (유효한 내 코드가 있으면 그 코드) |
 | POST | /couples/invites/{code}/accept | 초대 수락 → 커플 연결 |
@@ -140,7 +141,10 @@ WebSocket 메시지:
 
 - 소셜 로그인이 끝나면 서버가 리프레시 토큰을 httpOnly 쿠키(`Path=/api/auth`, `SameSite=Lax`)로 내려주고 FE `/auth/callback`으로 리다이렉트한다. FE는 `POST /auth/refresh`로 액세스 토큰을 받는다.
 - 액세스 토큰은 FE 메모리에만 두고 `Authorization: Bearer`로 보낸다. 유효 기간 30분, 리프레시는 미활동 30일·절대 90일.
-- 리프레시 토큰은 갱신할 때마다 교체(Rotation)하고, 이미 쓴 토큰이 다시 오면 그 사용자의 세션을 모두 끊는다.
+- 로그인 한 번이 세션 하나다(`sid`). 여러 기기에서 동시에 로그인할 수 있고, 한 사용자 세션은 최대 10개(넘으면 마지막 사용이 가장 오래된 세션을 지운다). 액세스·리프레시 토큰 모두 `sid`를 담는다.
+- 리프레시 토큰은 갱신할 때마다 교체(Rotation)하고, 이미 쓴 토큰이 다시 오면 **그 세션만** 끊는다. 다른 기기는 그대로다.
+- 로그아웃은 그 기기 세션만 끝낸다. 마이 → 로그인된 기기에서 기기 목록(기기 이름, 로그인 시각, 마지막 사용)을 보고 기기별로, 또는 "다른 기기 모두" 로그아웃할 수 있다(`GET /auth/sessions`, `DELETE /auth/sessions/{id}`, `DELETE /auth/sessions`).
+- 서버는 요청마다 액세스 토큰의 세션이 남아 있는지 확인한다. 다른 기기에서 로그아웃시키면 그 기기는 다음 요청부터 401을 받는다.
 - OAuth 인가 요청(state)은 서버 세션 대신 Redis에 10분간 저장한다.
 
 응답 형식(@RestControllerAdvice로 통일):

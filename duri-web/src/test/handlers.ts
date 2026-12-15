@@ -33,4 +33,5 @@ export const defaultHandlers = [
   http.get('/api/events', () => ok([])),
   http.get('/api/anniversaries', () => ok([])),
   http.get('/api/events/:id/comments', () => ok([])),
+  http.get('/api/auth/sessions', () => ok([])),
 ];

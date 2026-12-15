@@ -45,7 +45,7 @@ Spring Boot 4.1, Java 25, Gradle. 패키지는 `com.duri`.
 ```mermaid
 flowchart TB
     Req["HTTP 요청"] --> Trace["TraceIdFilter<br/>요청마다 추적 ID"]
-    Trace --> Jwt["JwtAuthenticationFilter<br/>Bearer 검증, 차단 jti 확인"]
+    Trace --> Jwt["JwtAuthenticationFilter<br/>Bearer 검증, 차단 jti·세션 확인"]
     Jwt --> Sec{"SecurityConfig<br/>공개 경로?"}
     Sec -- "아니고 인증 없음" --> E401["401 AUTH_UNAUTHORIZED"]
     Sec -- "통과" --> Ctrl["Controller<br/>@AuthenticationPrincipal userId"]
@@ -71,13 +71,13 @@ flowchart TB
 | --- | --- |
 | `common/` | `advice/ExceptionAdvice`, `exception/ApiException`, `response/`(BaseResponse·ErrorResponse·PageResponse), `type/`(ApiStatus·RedisKeys), `constants/`(Constants·ColorPalette), `component/RedisComponent`, `controller/HealthController` |
 | `config/` | `MainDataSourceConfig`(Writer/Reader + JPA + QueryDSL), `OpenApiConfig`(Swagger 그룹), `ClockConfig`, `SchedulingConfig` |
-| `config/security/` | `SecurityConfig`(필터 체인, CORS, 공개 경로), JWT 필터·401/403 핸들러 |
+| `config/security/` | `SecurityConfig`(필터 체인, CORS, 공개 경로), JWT 필터(서명·차단 jti·세션 존재 확인)·401/403 핸들러 |
 | `config/security/oauth/` | 소셜 로그인: 인가 요청을 Redis에 저장, 성공 시 토큰 발급 후 프론트로 리다이렉트 |
 | `config/jwt/` | `JwtTokenProvider`: 액세스·리프레시 토큰 생성·검증 |
 | `config/websocket/` | `WebSocketConfig`(`/ws`, 메모리 브로커 `/queue`), `StompAuthInterceptor`(CONNECT 인증, 구독 제한) |
 | `domain/entity/` | JPA 엔티티(모두 `BaseAudit` 상속)와 enum |
 | `domain/repository/` | Spring Data JPA 리포지토리 |
-| `auth/` | 토큰 갱신·로그아웃, 개발용 로그인(`DevAuthController`, local 프로필에서만) |
+| `auth/` | 토큰 갱신·로그아웃, 로그인된 기기(`AuthSessionStore`: 기기별 세션을 Redis에, `DeviceNames`: User-Agent → 기기 이름), 개발용 로그인(`DevAuthController`, local 프로필에서만) |
 | `user/` | 내 정보 조회·수정(닉네임·생일·색·시간대) |
 | `couple/` | 초대 코드, 연결·해제, 사귄 날, 해제 30일 뒤 정리(`CoupleDataPurgeService`) |
 | `event/` | 일정 CRUD. 아래 표 참고 |
@@ -150,7 +150,7 @@ flowchart TB
 | 기능 | 백엔드 | 프론트 |
 | --- | --- | --- |
 | 로그인·토큰 | `auth/`, `config/security/`, `config/jwt/` | `features/auth/`, `shared/apis/instance.ts`, `features/auth/components/RouteGuard` |
-| 내 정보·설정 | `user/` | `features/user/` (MyPage, ProfileEditPage, SettingsPage) |
+| 내 정보·설정 | `user/` | `features/user/` (MyPage, ProfileEditPage, SettingsPage, DevicesPage) |
 | 커플 연결 | `couple/` | `features/couple/` (CoupleConnectPage, CoupleJoinPage, CoupleGuard) |
 | 일정·반복 | `event/` | `features/event/` (CalendarPage, EventDetailPage, EventFormPage) |
 | 댓글 | `comment/` | `features/comment/` (일정 상세 안의 댓글 영역) |

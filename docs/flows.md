@@ -15,9 +15,12 @@
 
 | | 액세스 토큰 | 리프레시 토큰 |
 | --- | --- | --- |
-| 보관 | 프론트 메모리(Zustand) | httpOnly 쿠키 `duri_refresh` + Redis `DURI:AUTH:REFRESH_TOKEN:{userId}` |
+| 보관 | 프론트 메모리(Zustand) | httpOnly 쿠키 `duri_refresh` + Redis `DURI:AUTH:REFRESH_TOKEN:{userId}:{sid}` |
 | 수명 | 30분 | 미활동 30일, 최초 로그인부터 최대 90일 |
 | 쓰는 곳 | `Authorization: Bearer` (REST, STOMP CONNECT) | `POST /api/auth/refresh` |
+| 세션 번호 | `sid` 클레임 | `sid` 클레임 |
+
+**세션 = 로그인 한 번.** 로그인할 때마다 세션 번호(`sid`)를 새로 만들고, 세션마다 리프레시 토큰을 따로 둔다(`AuthSessionStore`). 그래서 휴대폰과 노트북에서 동시에 로그인할 수 있다. 한 사용자 세션은 최대 10개이고, 넘으면 마지막 사용이 가장 오래된 세션을 지운다.
 
 ```mermaid
 sequenceDiagram
@@ -37,7 +40,7 @@ sequenceDiagram
     A->>R: 인가 요청 꺼내기
     A->>P: 토큰·사용자 정보 요청
     A->>A: users 조회 또는 생성 (provider, provider_id)
-    A->>R: 리프레시 토큰 저장 (사용자당 하나, 덮어씀)
+    A->>R: 새 세션 저장 (sid, 리프레시 토큰, 기기 이름 = User-Agent)
     A-->>W: Set-Cookie duri_refresh + /auth/callback 으로 리다이렉트
     W->>A: POST /api/auth/refresh (쿠키)
     A-->>W: accessToken (+ 새 리프레시 쿠키)
@@ -46,11 +49,35 @@ sequenceDiagram
 
 **갱신 규칙** (`AuthService.refresh`)
 - 리프레시 토큰은 쓸 때마다 새것으로 바뀐다(회전). Redis에는 compare-and-set으로 바꿔서, 같은 토큰으로 동시에 두 번 갱신하면 한쪽만 성공한다.
-- Redis에 저장된 토큰과 다른 토큰이 오면 재사용(탈취 가능성)으로 보고 세션을 지운다.
+- Redis에 저장된 토큰과 다른 토큰이 오면 재사용(탈취 가능성)으로 보고 **그 세션만** 지운다. 다른 기기는 그대로다.
+- 갱신하면 그 세션의 마지막 사용 시각과 TTL(미활동 30일)이 연장된다.
 - 프론트(`shared/apis/instance.ts`)는 401을 받으면 갱신을 한 번만 부르고, 동시에 실패한 다른 요청은 그 결과를 기다렸다가 재시도한다.
-- **알려진 한계:** 사용자당 리프레시 토큰이 하나라서 다른 기기에서 로그인하면 이전 기기의 세션이 끊긴다.
+- **세션 확인:** JWT 필터와 STOMP 인증은 액세스 토큰의 `sid` 세션이 Redis에 남아 있는지 요청마다 확인한다. 세션이 지워지면 그 기기의 액세스 토큰은 유효 기간이 남아 있어도 바로 401이 된다.
 
-**로그아웃:** Redis의 리프레시 토큰을 지우고, 액세스 토큰의 `jti`를 남은 유효 시간 동안 차단 목록(`ACCESS_TOKEN_DENY`)에 넣는다. JWT 필터와 STOMP 인증이 이 목록을 확인한다.
+**로그아웃:** 이 기기 세션만 지우고, 액세스 토큰의 `jti`를 남은 유효 시간 동안 차단 목록(`ACCESS_TOKEN_DENY`)에 넣는다.
+
+**로그인된 기기** (마이 → 로그인된 기기, `/my/devices`)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as 노트북 (이 기기)
+    participant A as duri-api
+    participant R as Redis
+    actor P as 휴대폰
+
+    U->>A: GET /auth/sessions
+    A->>R: SESSIONS:{userId} 의 sid 마다 SESSION 정보 읽기 (만료된 sid 정리)
+    A-->>U: [노트북(이 기기), 휴대폰(3시간 전 사용)]
+    U->>A: DELETE /auth/sessions/{휴대폰 sid}
+    A->>R: 휴대폰 세션의 리프레시 토큰·정보 삭제
+    P->>A: GET /events (휴대폰의 액세스 토큰)
+    A-->>P: 401 (세션 없음)
+    P->>A: POST /auth/refresh
+    A-->>P: 401 AUTH_REFRESH_TOKEN_INVALID → 로그인 화면
+```
+
+`DELETE /auth/sessions`는 이 기기만 남기고 모두 지운다.
 
 ## 2. 커플 연결·해제·정리
 

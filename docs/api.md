@@ -19,7 +19,7 @@ curl -s -X POST localhost:9091/api/auth/dev-login -H 'Content-Type: application/
 ## 공통
 
 - **기본 경로:** `/api` (서버 context-path). 아래 경로는 모두 그 뒤에 붙는다.
-- **인증:** `Authorization: Bearer {액세스 토큰}`. 공개 경로는 `/health`, `/auth/refresh`, `/auth/logout`, `/auth/dev-login`, 소셜 로그인 경로, Swagger뿐이다.
+- **인증:** `Authorization: Bearer {액세스 토큰}`. 토큰의 세션(`sid`)이 로그아웃됐으면 유효 기간이 남아도 401이다. 공개 경로는 `/health`, `/auth/refresh`, `/auth/logout`, `/auth/dev-login`, 소셜 로그인 경로, Swagger뿐이다.
 - **시각:** 요청·응답 모두 UTC ISO-8601(`2026-12-24T10:00:00Z`). 날짜만 있는 값은 `2026-12-24`.
 - **성공 응답:** `{ "statusCode": "OK", "message": "성공", "data": ... }`
 - **실패 응답:** `{ "statusCode": "EVENT_NOT_FOUND", "message": "...", "method": "GET", "path": "/api/events/9", "timestamp": "20261215120000" }`
@@ -34,7 +34,10 @@ curl -s -X POST localhost:9091/api/auth/dev-login -H 'Content-Type: application/
 | --- | --- | --- | --- |
 | GET | /oauth2/authorization/{kakao\|google} | 소셜 로그인 시작. 끝나면 리프레시 쿠키를 심고 FE `/auth/callback`으로 리다이렉트 | |
 | POST | /auth/refresh | 쿠키의 리프레시 토큰으로 액세스 토큰 발급. 리프레시 토큰도 교체 | 401 `AUTH_REFRESH_TOKEN_INVALID` |
-| POST | /auth/logout | 리프레시 토큰 폐기, 액세스 토큰 차단. 항상 성공 | |
+| POST | /auth/logout | 이 기기 세션만 끝내고 액세스 토큰 차단. 항상 성공 | |
+| GET | /auth/sessions | 로그인된 기기 목록(기기 이름, 휴대폰 여부, 로그인·마지막 사용 시각, 이 기기). 이 기기 먼저 | |
+| DELETE | /auth/sessions/{id} | 그 기기 로그아웃. 그 기기는 다음 요청부터 401 | 404 `AUTH_SESSION_NOT_FOUND` |
+| DELETE | /auth/sessions | 이 기기를 빼고 모두 로그아웃 | |
 | POST | /auth/dev-login | 개발 계정 A/B 로그인. **local 프로필에서만** | |
 
 ### 사용자 (`user/`)
@@ -102,7 +105,8 @@ curl -s -X POST localhost:9091/api/auth/dev-login -H 'Content-Type: application/
 | 코드 | HTTP | 언제 |
 | --- | --- | --- |
 | `AUTH_UNAUTHORIZED` | 401 | 액세스 토큰 없음·만료·차단 |
-| `AUTH_REFRESH_TOKEN_INVALID` | 401 | 리프레시 토큰 없음·만료·재사용 감지. 다시 로그인 |
+| `AUTH_REFRESH_TOKEN_INVALID` | 401 | 리프레시 토큰 없음·만료·재사용 감지·다른 기기에서 로그아웃시킴. 다시 로그인 |
+| `AUTH_SESSION_NOT_FOUND` | 404 | 없거나 이미 끝난 세션(기기)을 로그아웃 |
 | `PERMISSION_FORBIDDEN` | 403 | 권한 없음(공통) |
 | `USER_NOT_FOUND` | 404 | 사용자 없음 |
 | `USER_COLOR_INVALID` | 400 | 팔레트 밖의 색 |

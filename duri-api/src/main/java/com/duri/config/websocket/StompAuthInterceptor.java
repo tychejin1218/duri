@@ -1,5 +1,6 @@
 package com.duri.config.websocket;
 
+import com.duri.auth.support.AuthSessionStore;
 import com.duri.common.component.RedisComponent;
 import com.duri.common.type.RedisKeys;
 import com.duri.config.jwt.JwtTokenProvider;
@@ -32,6 +33,7 @@ public class StompAuthInterceptor implements ChannelInterceptor {
 
   private final JwtTokenProvider jwtTokenProvider;
   private final RedisComponent redisComponent;
+  private final AuthSessionStore authSessionStore;
 
   @Override
   public Message<?> preSend(Message<?> message, MessageChannel channel) {
@@ -63,7 +65,8 @@ public class StompAuthInterceptor implements ChannelInterceptor {
         ? header.substring(BEARER_PREFIX.length()) : null;
     Claims claims = StringUtils.isNotBlank(token) ? jwtTokenProvider.getValidClaims(token) : null;
     Long userId = claims == null ? null : JwtTokenProvider.userIdOf(claims);
-    if (userId == null || isDenied(claims)) {
+    if (userId == null || isDenied(claims)
+        || !authSessionStore.exists(userId, JwtTokenProvider.sessionIdOf(claims))) {
       throw new MessageDeliveryException("인증이 필요합니다.");
     }
     return userId;

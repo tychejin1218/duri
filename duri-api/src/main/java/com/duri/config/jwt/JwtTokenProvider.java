@@ -37,6 +37,7 @@ import org.springframework.stereotype.Component;
 public class JwtTokenProvider {
 
   private static final String CLAIM_AUTH_TIME = "authTime";
+  private static final String CLAIM_SESSION_ID = "sid";
 
   private final SecretKey secretKey;
   private final long accessTokenValidityMs;
@@ -78,12 +79,14 @@ public class JwtTokenProvider {
    *
    * <p>subject 는 사용자 번호다. 카카오는 이메일 동의를 받지 않으면 이메일이 없어서 이메일을 주체로 쓰지 않는다.
    *
-   * @param userId 사용자 번호
+   * @param userId    사용자 번호
+   * @param sessionId 세션(로그인한 기기) 번호. 요청마다 이 세션이 남아 있는지 확인한다
    * @return 액세스 토큰
    */
-  public String createAccessToken(Long userId) {
+  public String createAccessToken(Long userId, String sessionId) {
     Instant now = Instant.now();
     return baseBuilder(String.valueOf(userId), now)
+        .claim(CLAIM_SESSION_ID, sessionId)
         .expiration(Date.from(now.plusMillis(accessTokenValidityMs)))
         .compact();
   }
@@ -94,12 +97,14 @@ public class JwtTokenProvider {
    * <p>exp 는 발급 시각이 아니라 최초 로그인 시각(authTime) + 절대 만료다.
    * 재발급할 때 기존 토큰의 authTime 을 그대로 넘겨야 절대 만료가 유지된다.
    *
-   * @param userId   사용자 번호 (Redis 키 {@code DURI:AUTH:REFRESH_TOKEN:{사용자 번호}} 에도 쓴다)
-   * @param authTime 최초 로그인 시각 (로그인 시 현재 시각, 재발급 시 기존 토큰 값)
+   * @param userId    사용자 번호
+   * @param sessionId 세션 번호 (Redis 키 {@code DURI:AUTH:REFRESH_TOKEN:{사용자 번호}:{세션 번호}})
+   * @param authTime  최초 로그인 시각 (로그인 시 현재 시각, 재발급 시 기존 토큰 값)
    * @return 리프레시 토큰
    */
-  public String createRefreshToken(Long userId, Instant authTime) {
+  public String createRefreshToken(Long userId, String sessionId, Instant authTime) {
     return baseBuilder(String.valueOf(userId), Instant.now())
+        .claim(CLAIM_SESSION_ID, sessionId)
         .claim(CLAIM_AUTH_TIME, authTime.toEpochMilli())
         .expiration(Date.from(authTime.plusMillis(sessionAbsoluteTimeoutMs)))
         .compact();
@@ -168,6 +173,16 @@ public class JwtTokenProvider {
     } catch (NumberFormatException e) {
       return null;
     }
+  }
+
+  /**
+   * Claims 에서 세션 번호 추출
+   *
+   * @param claims 검증된 Claims
+   * @return 세션 번호 (없으면 null)
+   */
+  public static String sessionIdOf(Claims claims) {
+    return claims.get(CLAIM_SESSION_ID, String.class);
   }
 
   /**
