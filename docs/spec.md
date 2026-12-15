@@ -198,6 +198,7 @@ WebSocket 메시지:
 - 시간 일정: `startAt`·`endAt`(UTC Instant) + `timezone`. 종일 일정: `startDate`·`endDate`(끝 날짜 포함)를 받고, 조회용 `start_at`·`end_at`은 일정 timezone 의 시작일 0시 ~ 끝 다음날 0시로 계산해 함께 저장한다.
 - 기간 조회: `start_at < :to AND end_at > :from AND deleted_at IS NULL`, 최대 62일(`EVENT_RANGE_INVALID`). 끝이 시작보다 앞서면 `EVENT_TIME_INVALID`.
 - 수정은 본문에 받은 `version`이 다르면 409(`RESOURCE_CONFLICT`). 삭제는 논리 삭제.
+- 충돌 화면: 수정 화면은 연 순간의 `version`으로 저장한다(실시간으로 캐시가 바뀌어도 그대로). 편집 중 상대가 저장하면 폼 위에 바뀐 항목과 "최신 내용 불러오기"를 보여 주고 입력은 유지한다. 저장이 409면 바뀐 항목과 함께 "최신 내용 불러오기"(내 입력 버림) / "내 내용으로 저장"(최신 version 으로 같은 범위 다시 저장)을 고른다. 다시 조회가 404면 "더는 찾을 수 없어요" 안내와 캘린더로 가는 버튼.
 - 입력: 제목 1~100자(공백만 불가), 장소 100자, 메모 2000자.
 - 화면: 캘린더는 직접 구현(date-fns). 상단 "월 | 주 | 일" 전환, 주소 `/calendar?view=month|week|day&date=YYYY-MM-DD`(view 없으면 마지막으로 본 뷰, 처음엔 월).
   - 월: 날짜별 색 점(우리=`ink`, 나=`me`, 상대=`partner`)과 선택한 날 목록.
