@@ -3,6 +3,7 @@ package com.duri.user.service;
 import com.duri.common.constants.ColorPalette;
 import com.duri.common.exception.ApiException;
 import com.duri.common.type.ApiStatus;
+import com.duri.common.util.LunarCalendars;
 import com.duri.domain.entity.Couple;
 import com.duri.domain.entity.User;
 import com.duri.domain.repository.CoupleRepository;
@@ -62,11 +63,13 @@ public class UserService {
         && !request.birthday().isBefore(LocalDate.now(clock.withZone(ZoneId.of(timezone))))) {
       throw new ApiException(ApiStatus.VALIDATION_INVALID_REQUEST, "생일은 오늘 이전이어야 합니다.");
     }
+    checkLunarBirthday(user, request);
     Optional<Couple> couple = coupleRepository.findActiveByUserId(userId);
     if (request.color() != null) {
       checkColor(request.color(), couple.map(c -> c.partnerIdOf(userId)).orElse(null));
     }
-    user.updateProfile(request.nickname(), request.birthday(), request.color(), request.timezone());
+    user.updateProfile(request.nickname(), request.birthday(), request.birthdayLunar(),
+        request.color(), request.timezone());
     couple.ifPresent(c -> realtimeNotifier.notify(
         RealtimeMessage.of(RealtimeType.PARTNER_UPDATED, userId), c.partnerIdOf(userId)));
     return UserDto.UserResponse.from(user);
@@ -75,6 +78,19 @@ public class UserService {
   private User findUser(Long userId) {
     return userRepository.findById(userId)
         .orElseThrow(() -> new ApiException(ApiStatus.USER_NOT_FOUND));
+  }
+
+  /**
+   * 음력 생일이면 음력으로 바꿀 수 있는 날짜인지 확인한다
+   */
+  private static void checkLunarBirthday(User user, UserDto.UpdateRequest request) {
+    boolean lunar = request.birthdayLunar() == null
+        ? user.isBirthdayLunar() : request.birthdayLunar();
+    LocalDate birthday = request.birthday() == null ? user.getBirthday() : request.birthday();
+    if (lunar && birthday != null && !LunarCalendars.isSupported(birthday)) {
+      throw new ApiException(ApiStatus.VALIDATION_INVALID_REQUEST,
+          "음력은 1900년부터 2100년까지 지원합니다.");
+    }
   }
 
   /**

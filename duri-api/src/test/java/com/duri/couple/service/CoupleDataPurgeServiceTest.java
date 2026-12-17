@@ -63,7 +63,7 @@ class CoupleDataPurgeServiceTest extends IntegrationTestSupport {
     commentService.insertComment(first.getId(), eventId, START,
         CommentDto.CommentRequest.of("메모"));
     anniversaryService.insertAnniversary(second.getId(),
-        new AnniversaryDto.UpsertRequest("기념일", LocalDate.of(2026, 5, 2), true));
+        new AnniversaryDto.UpsertRequest("기념일", LocalDate.of(2026, 5, 2), false, true));
     return new long[] {coupleId, eventId, first.getId()};
   }
 

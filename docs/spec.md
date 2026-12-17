@@ -77,13 +77,13 @@ MySQL                    Redis
 
 | 테이블 | 주요 컬럼 | 비고 |
 | --- | --- | --- |
-| `users` | id, email, nickname, profile_image_url, birthday, provider, provider_id, timezone, color, created_at | 생일은 기념일로 자동 표시 |
+| `users` | id, email, nickname, profile_image_url, birthday, birthday_lunar, provider, provider_id, timezone, color, created_at | 생일은 기념일로 자동 표시 |
 | `couple` | id, user_a_id, user_b_id, started_on, status(ACTIVE/DISCONNECTED), connected_at, disconnected_at | 한 사람은 ACTIVE 커플 1개만 |
 | `couple_invite` | id, inviter_id, code, expires_at, used_at | 6자리 코드, 24시간 만료 |
 | `event` | id, couple_id, owner_id, visibility(SHARED/PUBLIC/BUSY/PRIVATE), title, description, location, all_day, start_at, end_at, start_date, end_date, timezone, rrule, recurrence_end_at, exception_revision, version, deleted_at | SHARED = 공동 일정. 종일 일정은 start_date·end_date(끝 포함)가 기준, start_at·end_at 은 조회용 경계. 반복 일정은 첫 회차 값을 저장하고 rrule(`FREQ=WEEKLY;UNTIL=20270301`)과 마지막 회차 끝 시각(recurrence_end_at, 종료 없음이면 NULL)을 둔다. exception_revision 은 "이 일정만" 변경에도 시리즈 version 을 올리려고 둔다 |
 | `event_exception` | id, event_id, original_start_at, cancelled, title, description, location, all_day, start_at, end_at, start_date, end_date | 반복 중 특정 회차만 수정·삭제. 공개 범위·반복 규칙은 시리즈 단위 |
 | `event_comment` | id, event_id, user_id, occurrence_start_at, content, created_at, updated_at, deleted_at | 반복 일정은 회차마다 따로 단다(occurrence_start_at = 회차의 원래 시작, 반복 아니면 NULL). 내용 최대 1000자 |
-| `anniversary` | id, couple_id, created_by, title, date, repeat_yearly | 직접 추가한 기념일(CUSTOM)만 저장. AUTO(100일 단위·주년)와 BIRTHDAY 는 조회할 때 계산. 음력은 `is_lunar` 컬럼을 추가해 붙인다 |
+| `anniversary` | id, couple_id, created_by, title, date, is_lunar, repeat_yearly | 직접 추가한 기념일(CUSTOM)만 저장. AUTO(100일 단위·주년)와 BIRTHDAY 는 조회할 때 계산. 음력이어도 `date`는 처음 날의 양력 날짜이고 `is_lunar`로 구분 |
 | `reminder` (2차) | id, target_type, target_id, user_id, minutes_before | |
 | `date_log` (2차) | id, couple_id, event_id, memo, photo_urls, created_by | |
 | `wish_item` (2차) | id, couple_id, title, place, url, done_at | |
@@ -104,7 +104,7 @@ ACTIVE 커플 보장: MySQL은 부분 유니크 인덱스가 없으므로 생성
 | POST | /auth/refresh, /auth/logout | 토큰 갱신·로그아웃 (리프레시 토큰은 httpOnly 쿠키) |
 | POST | /auth/dev-login | 개발 계정 A/B 로그인 (local 프로파일 전용) |
 | GET / DELETE | /auth/sessions, /auth/sessions/{id} | 로그인된 기기 목록 / 이 기기 빼고 모두 로그아웃 / 그 기기 로그아웃 |
-| GET / PATCH | /users/me | 내 정보 / 부분 수정(닉네임·생일·색·타임존) |
+| GET / PATCH | /users/me | 내 정보 / 부분 수정(닉네임·생일·생일 음력 여부·색·타임존) |
 | POST | /couples/invites | 초대 코드 발급 (유효한 내 코드가 있으면 그 코드) |
 | POST | /couples/invites/{code}/accept | 초대 수락 → 커플 연결 |
 | GET / PATCH | /couples/me | 커플 정보(상대, 사귄 날, D-day, 없으면 data null) / 사귄 날 수정 |
@@ -118,6 +118,7 @@ ACTIVE 커플 보장: MySQL은 부분 유니크 인덱스가 없으므로 생성
 | PATCH / DELETE | /comments/{id} | 댓글 수정 / 삭제 (작성자만) |
 | GET | /anniversaries?from=&to= | 기간 내 기념일 회차(자동 + 생일 + 직접, 날짜 둘 다 포함, 최대 400일, `daysLeft` 포함) |
 | POST / GET·PATCH·DELETE | /anniversaries, /anniversaries/{id} | 직접 추가한 기념일 CRUD (두 사람 모두 가능) |
+| GET | /lunar/years/{year} | 그 음력 해의 달 목록(월·윤달·일수·1일의 양력 날짜). 음력 입력 화면용, 1900~2100년 |
 
 WebSocket 메시지:
 
@@ -192,7 +193,7 @@ WebSocket 메시지:
 - 공개 범위를 바꾸는 건 작성자만 한다. 상대가 SHARED 일정을 고치면서 visibility 를 바꾸면 403(`EVENT_FORBIDDEN`).
 - 초대 수락 시 두 사람 모두 ACTIVE 커플이 없는지 트랜잭션 안에서 확인(생성 컬럼 유니크 인덱스로 이중 보장).
 - 연결 해제 시 공동 데이터 30일 보관 후 삭제, 그 사이 재연결하면 복구.
-- D-day는 사귄 날을 1일로 계산. 100일 단위·주년은 서버에서 생성. 음력 생일은 변환 라이브러리 필요.
+- D-day는 사귄 날을 1일로 계산. 100일 단위·주년은 서버에서 생성. 음력 변환은 서버에서 ICU4J의 한국 음력(dangi)으로 한다.
 
 **댓글**
 - 내용이 보이는 사람만 보고 쓴다. 우리 일정·전체 공개는 두 사람 모두, 바쁨·비공개는 만든 사람만(메모처럼). 상대의 비공개 일정은 404(`EVENT_NOT_FOUND`), 상대의 바쁨 일정은 403(`COMMENT_FORBIDDEN`). 공개 범위를 바꾸면 볼 수 있는 사람도 따라 바뀐다.
@@ -219,7 +220,10 @@ WebSocket 메시지:
 - 2월 29일은 평년에 2월 28일. 같은 날은 AUTO → BIRTHDAY → CUSTOM 순.
 - `daysLeft`는 요청자 타임존의 오늘 기준(0 = 오늘, 음수 = 지남).
 - 화면: 기념일 탭(오늘부터 1년), 홈 "다가오는 기념일" 2개, 월간 캘린더(속 빈 점 + 선택한 날 목록 맨 위).
-- 양력만 먼저. 음력은 다음 단계.
+- 음력: 생일과 CUSTOM은 음력으로 챙길 수 있다(사귄 날과 일정은 양력만).
+  - 음력 년·월(윤달 포함)·일을 직접 고르고, 화면에 변환한 양력 날짜를 보여준다. 저장은 처음 날의 양력 날짜 + 음력 여부.
+  - 처음 날짜는 그대로 두고, 다음 음력 해부터 매년 같은 음력 월·일. 윤달은 항상 평달로 챙긴다. 30일이 없는 달이면 29일.
+  - 음력 11·12월은 다음 양력 해로 넘어갈 수 있어, 양력 한 해에 두 번이거나 없을 수 있다.
 
 **색·시간대 (마이 → 설정)**
 - 일정 색은 각자 고르고 두 사람 화면 모두에 같은 색으로 보인다(내 화면의 "나", 상대 화면의 "상대"). 팔레트 6색만: 파랑 `#2F5BD3`, 주황 `#D9661F`, 초록 `#1F8A5B`, 보라 `#7A4FD3`, 분홍 `#D23F7A`, 청록 `#0E8A9A`. 밖이면 400 `USER_COLOR_INVALID`.

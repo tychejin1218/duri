@@ -52,6 +52,10 @@ public class User extends BaseAudit {
   @Column(name = "birthday")
   private LocalDate birthday;
 
+  /** 생일을 음력으로 챙기는지. birthday 는 음력이어도 태어난 날의 양력 날짜 */
+  @Column(name = "birthday_lunar", nullable = false)
+  private boolean birthdayLunar;
+
   @Enumerated(EnumType.STRING)
   @Column(name = "provider", nullable = false, length = 20)
   private AuthProvider provider;
@@ -108,16 +112,21 @@ public class User extends BaseAudit {
    * 내 정보 부분 수정 (null 인 값은 그대로 둔다)
    *
    * @param nickname 닉네임
-   * @param birthday 생일
-   * @param color    일정 색 (#RRGGBB)
-   * @param timezone 타임존 (유효성은 서비스에서 확인)
+   * @param birthday      생일 (양력 날짜)
+   * @param birthdayLunar 생일을 음력으로 챙기는지
+   * @param color         일정 색 (#RRGGBB)
+   * @param timezone      타임존 (유효성은 서비스에서 확인)
    */
-  public void updateProfile(String nickname, LocalDate birthday, String color, String timezone) {
+  public void updateProfile(String nickname, LocalDate birthday, Boolean birthdayLunar,
+      String color, String timezone) {
     if (nickname != null) {
       this.nickname = normalizeNickname(nickname);
     }
     if (birthday != null) {
       this.birthday = birthday;
+    }
+    if (birthdayLunar != null) {
+      this.birthdayLunar = birthdayLunar;
     }
     if (color != null) {
       this.color = color.toUpperCase(Locale.ROOT);

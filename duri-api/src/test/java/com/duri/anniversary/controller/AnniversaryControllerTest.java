@@ -53,7 +53,8 @@ class AnniversaryControllerTest extends IntegrationTestSupport {
     String created = mockMvc.perform(post("/anniversaries")
             .header(HttpHeaders.AUTHORIZATION, testUsers.bearer(minsu))
             .contentType(MediaType.APPLICATION_JSON)
-            .content("{\"title\":\"첫 여행\",\"date\":\"2026-05-02\",\"repeatYearly\":true}"))
+            .content("{\"title\":\"첫 여행\",\"date\":\"2026-05-02\""
+                + ",\"lunar\":false,\"repeatYearly\":true}"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.title").value("첫 여행"))
         .andReturn().getResponse().getContentAsString();
@@ -70,7 +71,8 @@ class AnniversaryControllerTest extends IntegrationTestSupport {
     mockMvc.perform(patch("/anniversaries/{id}", id)
             .header(HttpHeaders.AUTHORIZATION, testUsers.bearer(jieun))
             .contentType(MediaType.APPLICATION_JSON)
-            .content("{\"title\":\"첫 제주 여행\",\"date\":\"2026-05-03\",\"repeatYearly\":false}"))
+            .content("{\"title\":\"첫 제주 여행\",\"date\":\"2026-05-03\""
+                + ",\"lunar\":false,\"repeatYearly\":false}"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.repeatYearly").value(false));
 
@@ -89,7 +91,8 @@ class AnniversaryControllerTest extends IntegrationTestSupport {
     mockMvc.perform(post("/anniversaries")
             .header(HttpHeaders.AUTHORIZATION, testUsers.bearer(minsu))
             .contentType(MediaType.APPLICATION_JSON)
-            .content("{\"title\":\" \",\"date\":\"2026-05-02\",\"repeatYearly\":true}"))
+            .content("{\"title\":\" \",\"date\":\"2026-05-02\""
+                + ",\"lunar\":false,\"repeatYearly\":true}"))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.statusCode").value("VALIDATION_METHOD_ARGUMENT_INVALID"));
     mockMvc.perform(post("/anniversaries")
@@ -109,5 +112,54 @@ class AnniversaryControllerTest extends IntegrationTestSupport {
         .andExpect(jsonPath("$.statusCode").value("ANNIVERSARY_RANGE_INVALID"));
     mockMvc.perform(get("/anniversaries").param("from", "2027-01-01").param("to", "2027-02-01"))
         .andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  @DisplayName("음력 기념일 - 양력 날짜와 음력 월·일, lunar 누락·범위 밖은 400")
+  void lunarAnniversary() throws Exception {
+    mockMvc.perform(post("/anniversaries")
+            .header(HttpHeaders.AUTHORIZATION, testUsers.bearer(minsu))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"title\":\"대보름\",\"date\":\"2026-03-03\",\"lunar\":true,"
+                + "\"repeatYearly\":true}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.lunar").value(true));
+    mockMvc.perform(get("/anniversaries").param("from", "2027-01-01").param("to", "2027-12-31")
+            .header(HttpHeaders.AUTHORIZATION, testUsers.bearer(jieun)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data[0].date").value("2027-02-21"))
+        .andExpect(jsonPath("$.data[0].lunarDate.month").value(1))
+        .andExpect(jsonPath("$.data[0].lunarDate.day").value(15));
+
+    mockMvc.perform(post("/anniversaries")
+            .header(HttpHeaders.AUTHORIZATION, testUsers.bearer(minsu))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"title\":\"누락\",\"date\":\"2026-03-03\",\"repeatYearly\":true}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.statusCode").value("VALIDATION_METHOD_ARGUMENT_INVALID"));
+    mockMvc.perform(post("/anniversaries")
+            .header(HttpHeaders.AUTHORIZATION, testUsers.bearer(minsu))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"title\":\"옛날\",\"date\":\"1899-03-03\",\"lunar\":true,"
+                + "\"repeatYearly\":true}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.statusCode").value("VALIDATION_INVALID_REQUEST"));
+  }
+
+  @Test
+  @DisplayName("GET /lunar/years/{year} - 윤달 포함 달 목록, 범위 밖 400, 인증 없음 401")
+  void lunarYear() throws Exception {
+    mockMvc.perform(get("/lunar/years/2025")
+            .header(HttpHeaders.AUTHORIZATION, testUsers.bearer(minsu)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.length()").value(13))
+        .andExpect(jsonPath("$.data[6].month").value(6))
+        .andExpect(jsonPath("$.data[6].leap").value(true))
+        .andExpect(jsonPath("$.data[6].startDate").value("2025-07-25"));
+    mockMvc.perform(get("/lunar/years/1899")
+            .header(HttpHeaders.AUTHORIZATION, testUsers.bearer(minsu)))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.statusCode").value("VALIDATION_INVALID_REQUEST"));
+    mockMvc.perform(get("/lunar/years/2025")).andExpect(status().isUnauthorized());
   }
 }

@@ -20,7 +20,8 @@ public class UserDto {
    * @param email           이메일 (없을 수 있음)
    * @param profileImageUrl 프로필 이미지 (없을 수 있음)
    * @param provider        로그인 제공자
-   * @param birthday        생일 (없을 수 있음)
+   * @param birthday        생일 (양력 날짜, 없을 수 있음)
+   * @param birthdayLunar   생일을 음력으로 챙기는지
    * @param timezone        타임존
    * @param color           일정 색 (없을 수 있음)
    */
@@ -31,7 +32,8 @@ public class UserDto {
       @Schema(description = "이메일") String email,
       @Schema(description = "프로필 이미지 URL") String profileImageUrl,
       @Schema(description = "로그인 제공자", example = "KAKAO") AuthProvider provider,
-      @Schema(description = "생일", example = "1995-03-20") LocalDate birthday,
+      @Schema(description = "생일 (양력 날짜)", example = "1995-03-20") LocalDate birthday,
+      @Schema(description = "생일을 음력으로 챙기는지") boolean birthdayLunar,
       @Schema(description = "타임존", example = "Asia/Seoul") String timezone,
       @Schema(description = "일정 색", example = "#2F5BD3") String color) {
 
@@ -44,7 +46,7 @@ public class UserDto {
     public static UserResponse from(User user) {
       return new UserResponse(user.getId(), user.getNickname(), user.getEmail(),
           user.getProfileImageUrl(), user.getProvider(), user.getBirthday(),
-          user.getTimezone(), user.getColor());
+          user.isBirthdayLunar(), user.getTimezone(), user.getColor());
     }
   }
 
@@ -52,7 +54,8 @@ public class UserDto {
    * 내 정보 부분 수정 요청. 보낸 값만 바꾼다 (null 은 그대로)
    *
    * @param nickname 닉네임 (1~20자, 공백만은 안 됨)
-   * @param birthday 생일 (오늘 이전, 오늘 기준은 내 타임존)
+   * @param birthday 생일 (양력 날짜, 오늘 이전, 오늘 기준은 내 타임존)
+   * @param birthdayLunar 생일을 음력으로 챙기는지
    * @param color    일정 색 (#RRGGBB)
    * @param timezone 타임존 (예: Asia/Seoul)
    */
@@ -61,7 +64,8 @@ public class UserDto {
       @Schema(description = "닉네임", example = "두리")
       @Size(min = 1, max = 20) @Pattern(regexp = ".*\\S.*", message = "공백만 입력할 수 없습니다")
       String nickname,
-      @Schema(description = "생일", example = "1995-03-20") LocalDate birthday,
+      @Schema(description = "생일 (양력 날짜)", example = "1995-03-20") LocalDate birthday,
+      @Schema(description = "생일을 음력으로 챙기는지") Boolean birthdayLunar,
       @Schema(description = "일정 색", example = "#2F5BD3")
       @Pattern(regexp = "^#[0-9A-Fa-f]{6}$", message = "#RRGGBB 형식이어야 합니다")
       String color,

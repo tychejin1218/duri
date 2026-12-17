@@ -3,6 +3,7 @@ package com.duri.anniversary.service;
 import com.duri.anniversary.dto.AnniversaryDto;
 import com.duri.common.exception.ApiException;
 import com.duri.common.type.ApiStatus;
+import com.duri.common.util.LunarCalendars;
 import com.duri.domain.entity.Anniversary;
 import com.duri.domain.entity.Couple;
 import com.duri.domain.entity.User;
@@ -57,9 +58,10 @@ public class AnniversaryService {
     User me = findUser(userId);
     User partner = findUser(couple.partnerIdOf(userId));
     List<AnniversaryCalculator.Person> people = List.of(
-        new AnniversaryCalculator.Person(me.getId(), me.getNickname(), me.getBirthday()),
+        new AnniversaryCalculator.Person(me.getId(), me.getNickname(), me.getBirthday(),
+            me.isBirthdayLunar()),
         new AnniversaryCalculator.Person(partner.getId(), partner.getNickname(),
-            partner.getBirthday()));
+            partner.getBirthday(), partner.isBirthdayLunar()));
     LocalDate today = LocalDate.now(clock.withZone(ZoneId.of(me.getTimezone())));
     return AnniversaryCalculator.occurrences(couple.getStartedOn(), people,
             anniversaryRepository.findAllByCoupleId(couple.getId()), from, to).stream()
@@ -84,15 +86,16 @@ public class AnniversaryService {
    * 기념일 추가
    *
    * @param userId  사용자 번호
-   * @param request 제목·날짜·반복
+   * @param request 제목·날짜·음력 여부·반복
    * @return 추가한 기념일
    */
   @Transactional
   public AnniversaryDto.AnniversaryResponse insertAnniversary(Long userId,
       AnniversaryDto.UpsertRequest request) {
+    checkLunarDate(request);
     Couple couple = findActiveCouple(userId);
     Anniversary anniversary = anniversaryRepository.save(Anniversary.create(couple.getId(), userId,
-        request.title().strip(), request.date(), request.repeatYearly()));
+        request.title().strip(), request.date(), request.lunar(), request.repeatYearly()));
     notifyChanged(couple, userId);
     return AnniversaryDto.AnniversaryResponse.from(anniversary);
   }
@@ -102,15 +105,17 @@ public class AnniversaryService {
    *
    * @param userId        사용자 번호
    * @param anniversaryId 기념일 번호
-   * @param request       제목·날짜·반복
+   * @param request       제목·날짜·음력 여부·반복
    * @return 수정한 기념일
    */
   @Transactional
   public AnniversaryDto.AnniversaryResponse updateAnniversary(Long userId, Long anniversaryId,
       AnniversaryDto.UpsertRequest request) {
+    checkLunarDate(request);
     Couple couple = findActiveCouple(userId);
     Anniversary anniversary = findCoupleAnniversary(couple, anniversaryId);
-    anniversary.update(request.title().strip(), request.date(), request.repeatYearly());
+    anniversary.update(request.title().strip(), request.date(), request.lunar(),
+        request.repeatYearly());
     notifyChanged(couple, userId);
     return AnniversaryDto.AnniversaryResponse.from(anniversary);
   }
@@ -126,6 +131,13 @@ public class AnniversaryService {
     Couple couple = findActiveCouple(userId);
     findCoupleAnniversary(couple, anniversaryId).softDelete();
     notifyChanged(couple, userId);
+  }
+
+  private static void checkLunarDate(AnniversaryDto.UpsertRequest request) {
+    if (request.lunar() && !LunarCalendars.isSupported(request.date())) {
+      throw new ApiException(ApiStatus.VALIDATION_INVALID_REQUEST,
+          "음력은 1900년부터 2100년까지 지원합니다.");
+    }
   }
 
   private void notifyChanged(Couple couple, Long actorId) {

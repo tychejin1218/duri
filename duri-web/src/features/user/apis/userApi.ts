@@ -8,6 +8,7 @@ export const getMe = (): Promise<User> => api.get<ApiResponse<User>>('/users/me'
 export interface UpdateMeRequest {
   nickname?: string;
   birthday?: string;
+  birthdayLunar?: boolean;
   color?: string;
   timezone?: string;
 }

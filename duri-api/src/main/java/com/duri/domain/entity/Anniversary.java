@@ -41,6 +41,10 @@ public class Anniversary extends BaseAudit {
   @Column(name = "date", nullable = false)
   private LocalDate date;
 
+  /** 음력으로 챙기는지. date 는 음력이어도 처음 날의 양력 날짜 */
+  @Column(name = "is_lunar", nullable = false)
+  private boolean lunar;
+
   @Column(name = "repeat_yearly", nullable = false)
   private boolean repeatYearly;
 
@@ -50,16 +54,17 @@ public class Anniversary extends BaseAudit {
    * @param coupleId     커플 번호
    * @param createdBy    만든 사람
    * @param title        제목
-   * @param date         날짜
+   * @param date         날짜 (양력)
+   * @param lunar        음력으로 챙기는지
    * @param repeatYearly 매년 반복
    * @return 저장 전 기념일
    */
   public static Anniversary create(Long coupleId, Long createdBy, String title, LocalDate date,
-      boolean repeatYearly) {
+      boolean lunar, boolean repeatYearly) {
     Anniversary anniversary = new Anniversary();
     anniversary.coupleId = coupleId;
     anniversary.createdBy = createdBy;
-    anniversary.update(title, date, repeatYearly);
+    anniversary.update(title, date, lunar, repeatYearly);
     return anniversary;
   }
 
@@ -67,12 +72,14 @@ public class Anniversary extends BaseAudit {
    * 기념일 수정
    *
    * @param title        제목
-   * @param date         날짜
+   * @param date         날짜 (양력)
+   * @param lunar        음력으로 챙기는지
    * @param repeatYearly 매년 반복
    */
-  public void update(String title, LocalDate date, boolean repeatYearly) {
+  public void update(String title, LocalDate date, boolean lunar, boolean repeatYearly) {
     this.title = title;
     this.date = date;
+    this.lunar = lunar;
     this.repeatYearly = repeatYearly;
   }
 }

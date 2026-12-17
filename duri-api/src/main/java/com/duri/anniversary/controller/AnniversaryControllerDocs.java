@@ -22,7 +22,9 @@ public interface AnniversaryControllerDocs {
    * @param to     기간 끝
    * @return 회차 목록
    */
-  @Operation(summary = "기간 안의 기념일", description = "자동 + 생일 + 직접 추가를 날짜순으로. 날짜 둘 다 포함, 최대 400일.")
+  @Operation(summary = "기간 안의 기념일",
+      description = "자동 + 생일 + 직접 추가를 날짜순으로. 날짜 둘 다 포함, 최대 400일. "
+          + "음력으로 챙기면 lunarDate 가 있다.")
   BaseResponse<List<AnniversaryDto.OccurrenceResponse>> getAnniversaryList(
       @Parameter(hidden = true) Long userId,
       @Parameter(description = "기간 시작 (포함)", example = "2026-12-01") LocalDate from,
@@ -43,10 +45,11 @@ public interface AnniversaryControllerDocs {
    * 기념일 추가
    *
    * @param userId  로그인 사용자 번호
-   * @param request 제목·날짜·반복
+   * @param request 제목·날짜·음력 여부·반복
    * @return 추가한 기념일
    */
-  @Operation(summary = "기념일 추가")
+  @Operation(summary = "기념일 추가",
+      description = "음력이면 lunar=true 와 처음 날의 양력 날짜를 보낸다. 다음 해부터 같은 음력 월·일(윤달은 평달)에 돌아온다.")
   BaseResponse<AnniversaryDto.AnniversaryResponse> insertAnniversary(
       @Parameter(hidden = true) Long userId, AnniversaryDto.UpsertRequest request);
 
@@ -55,7 +58,7 @@ public interface AnniversaryControllerDocs {
    *
    * @param userId  로그인 사용자 번호
    * @param id      기념일 번호
-   * @param request 제목·날짜·반복
+   * @param request 제목·날짜·음력 여부·반복
    * @return 수정한 기념일
    */
   @Operation(summary = "기념일 수정", description = "두 사람 모두 수정할 수 있다.")

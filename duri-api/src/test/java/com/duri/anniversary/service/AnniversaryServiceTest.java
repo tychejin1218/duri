@@ -49,7 +49,7 @@ class AnniversaryServiceTest extends IntegrationTestSupport {
 
   private static AnniversaryDto.UpsertRequest request(String title, LocalDate date,
       boolean repeat) {
-    return new AnniversaryDto.UpsertRequest(title, date, repeat);
+    return new AnniversaryDto.UpsertRequest(title, date, false, repeat);
   }
 
   @Test

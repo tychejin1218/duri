@@ -245,10 +245,10 @@ class RealtimeIntegrationTest extends IntegrationTestSupport {
     assertThat(next(jieunInbox).get("type")).isEqualTo("COUPLE_CONNECTED");
 
     anniversaryService.insertAnniversary(jieun.getId(),
-        new AnniversaryDto.UpsertRequest("첫 여행", LocalDate.of(2026, 5, 1), true));
+        new AnniversaryDto.UpsertRequest("첫 여행", LocalDate.of(2026, 5, 1), false, true));
     assertThat(next(minsuInbox).get("type")).isEqualTo("ANNIVERSARY_CHANGED");
 
-    userService.updateMe(jieun.getId(), new UserDto.UpdateRequest("지은이", null, null, null));
+    userService.updateMe(jieun.getId(), new UserDto.UpdateRequest("지은이", null, null, null, null));
     assertThat(next(minsuInbox).get("type")).isEqualTo("PARTNER_UPDATED");
 
     coupleService.disconnect(jieun.getId());

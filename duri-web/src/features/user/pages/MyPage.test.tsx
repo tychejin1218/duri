@@ -67,7 +67,25 @@ describe('MyPage', () => {
     await userEvent.click(screen.getByRole('button', { name: '저장' }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/my'));
-    expect(body).toEqual({ nickname: '민수짱', birthday: '1995-03-20' });
+    expect(body).toEqual({ nickname: '민수짱', birthday: '1995-03-20', birthdayLunar: false });
     expect(await screen.findByText('민수짱')).toBeInTheDocument();
+  });
+
+  it('음력 생일: 저장한 음력으로 채우고, 앞으로의 날짜면 저장할 수 없다', async () => {
+    server.use(http.get('/api/users/me', () => ok({ ...me, birthday: '2025-08-03', birthdayLunar: true })));
+    renderRoute('/my/profile');
+
+    // 2025년 윤6월 10일
+    await waitFor(() => expect(screen.getByLabelText('음력 일')).toHaveValue('10'));
+    expect(screen.getByLabelText('음력 년')).toHaveValue('2025');
+    expect(screen.getByLabelText('음력 월')).toHaveDisplayValue('윤6월');
+    expect(screen.getByText('양력 2025년 8월 3일')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '저장' })).toBeEnabled();
+
+    const thisYear = new Date().getFullYear();
+    server.use(http.get('/api/lunar/years/:year', () => ok([{ month: 6, leap: false, days: 30, startDate: `${thisYear + 1}-01-20` }])));
+    await userEvent.selectOptions(screen.getByLabelText('음력 년'), String(thisYear));
+    expect(await screen.findByText('오늘까지의 날짜만 고를 수 있어요.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
   });
 });

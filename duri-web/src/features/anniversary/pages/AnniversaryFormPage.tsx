@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { deleteAnniversary, patchAnniversary, postAnniversary } from '@/features/anniversary/apis/anniversaryApi';
+import CalendarDateField from '@/features/anniversary/components/CalendarDateField';
 import { anniversariesQueryKey, useAnniversary } from '@/features/anniversary/hooks/useAnniversaries';
 import type { AnniversaryInput } from '@/features/anniversary/types/anniversary';
 import SubPageHeader from '@/features/event/components/SubPageHeader';
@@ -54,14 +55,17 @@ const AnniversaryForm = ({ initial, submitting, errorMessage, onSubmit }: Annive
           onChange={(e) => setValues((prev) => ({ ...prev, title: e.target.value }))}
         />
       </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="anniversary-date">날짜</Label>
-        <Input id="anniversary-date" type="date" required value={values.date} onChange={(e) => setValues((prev) => ({ ...prev, date: e.target.value }))} />
-      </div>
+      <CalendarDateField
+        id="anniversary-date"
+        label="날짜"
+        required
+        value={{ date: values.date, lunar: values.lunar }}
+        onChange={(next) => setValues((prev) => ({ ...prev, ...next }))}
+      />
       <label htmlFor="anniversary-repeat" className="flex h-11 items-center justify-between">
         <span className="flex flex-col">
           <span className="text-sm font-medium">매년 반복</span>
-          <span className="text-xs text-muted">해마다 같은 날 다시 알려줘요.</span>
+          <span className="text-xs text-muted">{values.lunar ? '해마다 음력 같은 날 다시 알려줘요.' : '해마다 같은 날 다시 알려줘요.'}</span>
         </span>
         <Switch
           id="anniversary-repeat"
@@ -98,7 +102,7 @@ export const AnniversaryCreatePage = () => {
     <div className="flex flex-col gap-6">
       <SubPageHeader title="기념일 추가" backTo="/anniversaries" />
       <AnniversaryForm
-        initial={{ title: '', date: dayKey(new Date()), repeatYearly: true }}
+        initial={{ title: '', date: dayKey(new Date()), lunar: false, repeatYearly: true }}
         submitting={mutation.isPending}
         errorMessage={mutation.isError ? getErrorMessage(mutation.error) : undefined}
         onSubmit={(input) => mutation.mutate(input)}
@@ -127,7 +131,7 @@ export const AnniversaryEditPage = () => {
       {anniversary && (
         <>
           <AnniversaryForm
-            initial={{ title: anniversary.title, date: anniversary.date, repeatYearly: anniversary.repeatYearly }}
+            initial={{ title: anniversary.title, date: anniversary.date, lunar: anniversary.lunar, repeatYearly: anniversary.repeatYearly }}
             submitting={update.isPending}
             errorMessage={update.isError ? getErrorMessage(update.error) : undefined}
             onSubmit={(input) => update.mutate(input)}

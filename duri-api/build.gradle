@@ -91,6 +91,9 @@ dependencies {
     // Apache Commons Lang
     implementation 'org.apache.commons:commons-lang3:3.18.0'
 
+    // 한국 음력 변환 (dangi 달력)
+    implementation 'com.ibm.icu:icu4j:79.1'
+
     // SpringDoc OpenAPI (Swagger UI) — local/dev/stg 에서만 켠다
     implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.0'
 

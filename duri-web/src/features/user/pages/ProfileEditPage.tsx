@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import CalendarDateField from '@/features/anniversary/components/CalendarDateField';
 import { anniversariesQueryKey } from '@/features/anniversary/hooks/useAnniversaries';
 import { patchMe } from '@/features/user/apis/userApi';
 import { meQueryKey, useMe } from '@/features/user/hooks/useMe';
@@ -16,7 +17,7 @@ const NICKNAME_MAX = 20;
 
 const ProfileForm = ({ me }: { me: User }) => {
   const [nickname, setNickname] = useState(me.nickname);
-  const [birthday, setBirthday] = useState(me.birthday ?? '');
+  const [birthday, setBirthday] = useState({ date: me.birthday ?? '', lunar: me.birthdayLunar });
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const mutation = useMutation({
@@ -31,9 +32,12 @@ const ProfileForm = ({ me }: { me: User }) => {
   });
 
   const trimmed = nickname.trim();
+  const today = todayIsoDate();
+  // 음력을 덜 골랐거나 앞으로의 날짜면 저장하지 않는다
+  const birthdayReady = !birthday.lunar || (birthday.date !== '' && birthday.date <= today);
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    mutation.mutate({ nickname: trimmed, ...(birthday ? { birthday } : {}) });
+    mutation.mutate({ nickname: trimmed, ...(birthday.date ? { birthday: birthday.date, birthdayLunar: birthday.lunar } : {}) });
   };
 
   return (
@@ -46,8 +50,7 @@ const ProfileForm = ({ me }: { me: User }) => {
         </p>
       </div>
       <div className="flex flex-col gap-2">
-        <Label htmlFor="birthday">생일</Label>
-        <Input id="birthday" type="date" value={birthday} max={todayIsoDate()} onChange={(event) => setBirthday(event.target.value)} />
+        <CalendarDateField id="birthday" label="생일" value={birthday} max={today} onChange={setBirthday} />
         <p className="text-xs text-muted">기념일에 서로의 생일로 표시돼요.</p>
       </div>
       {mutation.isError && (
@@ -55,7 +58,7 @@ const ProfileForm = ({ me }: { me: User }) => {
           {getErrorMessage(mutation.error)}
         </p>
       )}
-      <Button type="submit" disabled={trimmed.length === 0 || mutation.isPending}>
+      <Button type="submit" disabled={trimmed.length === 0 || !birthdayReady || mutation.isPending}>
         저장
       </Button>
     </form>

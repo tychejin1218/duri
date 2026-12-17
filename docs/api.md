@@ -45,7 +45,7 @@ curl -s -X POST localhost:9091/api/auth/dev-login -H 'Content-Type: application/
 | Method | Path | 설명 | 주요 오류 |
 | --- | --- | --- | --- |
 | GET | /users/me | 내 정보 | |
-| PATCH | /users/me | 닉네임·생일·색·시간대 중 보낸 값만 수정. 상대에게 `PARTNER_UPDATED` | 400 `USER_COLOR_INVALID`, 409 `USER_COLOR_TAKEN`, 400 `VALIDATION_TIMEZONE_INVALID` |
+| PATCH | /users/me | 닉네임·생일(`birthday` 양력 날짜, `birthdayLunar` 음력 여부)·색·시간대 중 보낸 값만 수정. 상대에게 `PARTNER_UPDATED` | 400 `USER_COLOR_INVALID`, 409 `USER_COLOR_TAKEN`, 400 `VALIDATION_TIMEZONE_INVALID` |
 
 ### 커플 (`couple/`)
 
@@ -82,11 +82,12 @@ curl -s -X POST localhost:9091/api/auth/dev-login -H 'Content-Type: application/
 
 | Method | Path | 설명 | 주요 오류 |
 | --- | --- | --- | --- |
-| GET | /anniversaries?from=&to= | 기간 안의 기념일(자동 100일·주년 + 생일 + 직접), 날짜순, `daysLeft` 포함. 날짜 둘 다 포함, 최대 400일 | 400 `ANNIVERSARY_RANGE_INVALID` |
+| GET | /anniversaries?from=&to= | 기간 안의 기념일(자동 100일·주년 + 생일 + 직접), 날짜순, `daysLeft` 포함. 음력이면 `lunarDate`(음력 월·일)도 있다. 날짜 둘 다 포함, 최대 400일 | 400 `ANNIVERSARY_RANGE_INVALID` |
 | GET | /anniversaries/{id} | 직접 추가한 기념일 | 404 `ANNIVERSARY_NOT_FOUND` |
-| POST | /anniversaries | 추가(`title`, `date`, `repeatYearly`) | 400 `VALIDATION_*` |
+| POST | /anniversaries | 추가(`title`, `date`, `lunar`, `repeatYearly`). 음력이어도 `date`는 양력 날짜 | 400 `VALIDATION_*` |
 | PATCH | /anniversaries/{id} | 수정(두 사람 모두 가능) | 404 `ANNIVERSARY_NOT_FOUND` |
 | DELETE | /anniversaries/{id} | 삭제(논리) | 404 `ANNIVERSARY_NOT_FOUND` |
+| GET | /lunar/years/{year} | 그 음력 해의 달 목록(`month`, `leap`, `days`, `startDate`). 음력 입력 화면용, 1900~2100년 | 400 `VALIDATION_INVALID_REQUEST` |
 
 ### 실시간 (WebSocket)
 

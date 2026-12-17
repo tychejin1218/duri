@@ -4,7 +4,7 @@ import { http } from 'msw';
 import { useAuthStore } from '@/app/stores/useAuthStore';
 import type { AnniversaryOccurrence } from '@/features/anniversary/types/anniversary';
 import { formatDaysLeft } from '@/features/anniversary/utils/anniversary';
-import { couple, ok } from '@/test/handlers';
+import { apiError, couple, ok } from '@/test/handlers';
 import { renderRoute } from '@/test/renderWithProviders';
 import { server } from '@/test/server';
 
@@ -14,6 +14,7 @@ const occurrence = (overrides: Partial<AnniversaryOccurrence>): AnniversaryOccur
   userId: null,
   title: '100일',
   date: '2026-12-24',
+  lunarDate: null,
   daysLeft: 10,
   ...overrides,
 });
@@ -63,7 +64,7 @@ describe('기념일 화면', () => {
     server.use(
       http.post('/api/anniversaries', async ({ request }) => {
         body = (await request.json()) as Record<string, unknown>;
-        return ok({ id: 7, title: '첫 여행', date: '2027-05-02', repeatYearly: true });
+        return ok({ id: 7, title: '첫 여행', date: '2027-05-02', lunar: false, repeatYearly: true });
       }),
     );
     const router = renderRoute('/anniversaries/new');
@@ -75,13 +76,75 @@ describe('기념일 화면', () => {
     await userEvent.click(screen.getByRole('button', { name: '저장' }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/anniversaries'));
-    expect(body).toEqual({ title: '첫 여행', date: '2027-05-02', repeatYearly: true });
+    expect(body).toEqual({ title: '첫 여행', date: '2027-05-02', lunar: false, repeatYearly: true });
+  });
+
+  it('음력으로 추가: 윤달을 고르고, 해를 바꾸면 평달로 맞추고, 양력 날짜와 lunar 를 보낸다', async () => {
+    let body: Record<string, unknown> = {};
+    server.use(
+      http.post('/api/anniversaries', async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>;
+        return ok({ id: 8, ...body });
+      }),
+    );
+    const router = renderRoute('/anniversaries/new');
+
+    await userEvent.type(await screen.findByLabelText('이름'), '음력 기념일');
+    const solar = screen.getByLabelText('날짜');
+    await userEvent.clear(solar);
+    await userEvent.type(solar, '2026-02-16');
+    await userEvent.click(screen.getByRole('radio', { name: '음력' }));
+
+    // 설날 전날은 지난 음력 해의 12월 29일
+    await waitFor(() => expect(screen.getByLabelText('음력 일')).toHaveValue('29'));
+    expect(screen.getByLabelText('음력 년')).toHaveValue('2025');
+    expect(screen.getByLabelText('음력 월')).toHaveDisplayValue('12월');
+
+    await userEvent.selectOptions(screen.getByLabelText('음력 월'), '윤6월');
+    await userEvent.selectOptions(screen.getByLabelText('음력 일'), '10');
+    expect(await screen.findByText('양력 2025년 8월 3일')).toBeInTheDocument();
+    expect(screen.getByText(/평달 6월에 챙겨요/)).toBeInTheDocument();
+    expect(screen.getByText('해마다 음력 같은 날 다시 알려줘요.')).toBeInTheDocument();
+
+    await userEvent.selectOptions(screen.getByLabelText('음력 년'), '2026');
+    expect(await screen.findByText('양력 2026년 7월 23일')).toBeInTheDocument();
+    expect(screen.getByLabelText('음력 월')).toHaveDisplayValue('6월');
+    await userEvent.click(screen.getByRole('button', { name: '저장' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/anniversaries'));
+    expect(body).toEqual({ title: '음력 기념일', date: '2026-07-23', lunar: true, repeatYearly: true });
+  });
+
+  it('음력 달력을 못 불러오면 알리고 저장을 막는다', async () => {
+    server.use(http.get('/api/lunar/years/2025', () => apiError(500, 'SYSTEM_ERROR')));
+    server.use(http.get('/api/anniversaries/7', () => ok({ id: 7, title: '대보름', date: '2026-03-03', lunar: true, repeatYearly: true })));
+    renderRoute('/anniversaries/7/edit');
+
+    await waitFor(() => expect(screen.getByLabelText('음력 일')).toHaveValue('15'));
+    await userEvent.selectOptions(screen.getByLabelText('음력 년'), '2025');
+
+    expect(await screen.findByText(/음력 달력을 불러오지 못했어요/, undefined, { timeout: 8000 })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
+    // 양력으로 돌리면 날짜를 다시 고를 수 있다
+    await userEvent.click(screen.getByRole('radio', { name: '양력' }));
+    expect(screen.getByLabelText('날짜')).toHaveValue('');
+  }, 15_000);
+
+  it('음력 기념일은 목록에 음력 월·일을 함께 보여준다', async () => {
+    server.use(
+      http.get('/api/anniversaries', () =>
+        ok([occurrence({ type: 'CUSTOM', id: 7, title: '대보름', date: '2027-02-21', lunarDate: { month: 1, day: 15, leap: false } })]),
+      ),
+    );
+    renderRoute('/anniversaries');
+
+    expect(await screen.findByText('2월 21일 (일) · 음력 1월 15일')).toBeInTheDocument();
   });
 
   it('기념일 수정 화면에서 삭제는 확인 후 지우고 목록으로 돌아간다', async () => {
     let deleted = false;
     server.use(
-      http.get('/api/anniversaries/7', () => ok({ id: 7, title: '첫 여행', date: '2026-05-02', repeatYearly: false })),
+      http.get('/api/anniversaries/7', () => ok({ id: 7, title: '첫 여행', date: '2026-05-02', lunar: false, repeatYearly: false })),
       http.delete('/api/anniversaries/7', () => {
         deleted = true;
         return ok(null);

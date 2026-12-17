@@ -23,7 +23,7 @@
 ## 백엔드 규칙
 
 - 패키지 구조 (`com.duri`)
-  - `common/`: `advice/`(ExceptionAdvice), `exception/`(ApiException), `response/`(BaseResponse, ErrorResponse, PageResponse), `type/`(ApiStatus), `constants/`, `controller/`(Health)
+  - `common/`: `advice/`(ExceptionAdvice), `exception/`(ApiException), `response/`(BaseResponse, ErrorResponse, PageResponse), `type/`(ApiStatus), `constants/`, `util/`(LunarCalendars), `controller/`(Health)
   - `config/`: `MainDataSourceConfig`(Writer/Reader 분리 + JPA + QueryDSL), `security/`, `web/`, `OpenApiConfig`
   - `domain/entity/`: 모든 JPA 엔티티 (`BaseAudit` 상속), `domain/repository/`: JPA Repository
   - 기능 패키지 `auth/`, `user/`, `couple/`, `event/`, `anniversary/`, `comment/` 안에 `controller/`, `service/`, `dto/`, 필요하면 `repository/`(QueryDSL)

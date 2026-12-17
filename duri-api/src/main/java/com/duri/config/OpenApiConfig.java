@@ -107,7 +107,7 @@ public class OpenApiConfig {
   public GroupedOpenApi anniversaryApi() {
     return GroupedOpenApi.builder()
         .group("기념일 API")
-        .pathsToMatch("/anniversaries/**")
+        .pathsToMatch("/anniversaries/**", "/lunar/**")
         .build();
   }
 

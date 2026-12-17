@@ -10,6 +10,7 @@ import com.duri.domain.entity.User;
 import com.duri.support.IntegrationTestSupport;
 import com.duri.support.TestUsers;
 import com.duri.user.dto.UserDto;
+import java.time.LocalDate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,7 +31,7 @@ class UserServiceTest extends IntegrationTestSupport {
   private TestUsers testUsers;
 
   private static UserDto.UpdateRequest color(String color) {
-    return new UserDto.UpdateRequest(null, null, color, null);
+    return new UserDto.UpdateRequest(null, null, null, color, null);
   }
 
   private static ApiStatus statusOf(Throwable throwable) {
@@ -92,10 +93,29 @@ class UserServiceTest extends IntegrationTestSupport {
     connect(minsu, jieun);
 
     UserDto.UserResponse updated = userService.updateMe(minsu.getId(),
-        new UserDto.UpdateRequest("민수2", null, null, "Asia/Tokyo"));
+        new UserDto.UpdateRequest("민수2", null, null, null, "Asia/Tokyo"));
 
     assertThat(updated.nickname()).isEqualTo("민수2");
     assertThat(updated.timezone()).isEqualTo("Asia/Tokyo");
     assertThat(updated.color()).isNull();
+  }
+
+  @Test
+  @DisplayName("생일 음력 여부 - 보낸 때만 바뀌고, 음력 지원 범위 밖이면 오류")
+  void birthdayLunar() {
+    Long userId = testUsers.create("민수").getId();
+    LocalDate birthday = LocalDate.of(1995, 9, 9);
+
+    assertThat(userService.updateMe(userId,
+        new UserDto.UpdateRequest(null, birthday, true, null, null)).birthdayLunar()).isTrue();
+    UserDto.UserResponse renamed = userService.updateMe(userId,
+        new UserDto.UpdateRequest("민수2", null, null, null, null));
+    assertThat(renamed.birthdayLunar()).isTrue();
+    assertThat(renamed.birthday()).isEqualTo(birthday);
+
+    UserDto.UpdateRequest tooOld =
+        new UserDto.UpdateRequest(null, LocalDate.of(1899, 5, 1), null, null, null);
+    assertThatThrownBy(() -> userService.updateMe(userId, tooOld))
+        .satisfies(e -> assertThat(statusOf(e)).isEqualTo(ApiStatus.VALIDATION_INVALID_REQUEST));
   }
 }

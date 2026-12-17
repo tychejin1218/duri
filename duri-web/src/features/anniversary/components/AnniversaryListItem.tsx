@@ -2,6 +2,7 @@ import { Cake, CalendarHeart, Flag, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { AnniversaryOccurrence, AnniversaryType } from '@/features/anniversary/types/anniversary';
 import { formatAnniversaryDate, formatDaysLeft } from '@/features/anniversary/utils/anniversary';
+import { formatLunar } from '@/features/anniversary/utils/lunar';
 import { cn } from '@/shared/lib/utils';
 
 const TYPE_ICON: Record<AnniversaryType, LucideIcon> = {
@@ -20,12 +21,13 @@ interface AnniversaryListItemProps {
 const AnniversaryListItem = ({ occurrence, showDate = true }: AnniversaryListItemProps) => {
   const Icon = TYPE_ICON[occurrence.type];
   const isToday = occurrence.daysLeft === 0;
+  const dateText = [showDate && formatAnniversaryDate(occurrence.date), occurrence.lunarDate && formatLunar(occurrence.lunarDate)].filter(Boolean).join(' · ');
   const content = (
     <>
       <Icon size={20} strokeWidth={1.7} className="shrink-0 text-muted" aria-hidden />
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-base">{occurrence.title}</span>
-        {showDate && <span className="text-xs text-muted">{formatAnniversaryDate(occurrence.date)}</span>}
+        {dateText && <span className="text-xs text-muted">{dateText}</span>}
       </div>
       <span className={cn('shrink-0 rounded-full px-2.5 py-1 text-sm font-medium', isToday ? 'bg-ink text-bg' : 'bg-subtle text-ink')}>
         {formatDaysLeft(occurrence.daysLeft)}

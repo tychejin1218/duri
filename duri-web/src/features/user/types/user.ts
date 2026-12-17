@@ -7,7 +7,10 @@ export interface User {
   email: string | null;
   profileImageUrl: string | null;
   provider: AuthProvider;
+  /** 양력 날짜 */
   birthday: string | null;
+  /** 생일을 음력으로 챙기는지 */
+  birthdayLunar: boolean;
   timezone: string;
   color: string | null;
 }

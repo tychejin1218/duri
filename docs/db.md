@@ -1,6 +1,6 @@
 # DB 명세
 
-현재 스키마를 설명하는 문서다. 기준은 Flyway 마이그레이션(`duri-api/src/main/resources/db/migration` V1~V6)이고, 스키마를 바꾸면 이 문서도 같이 고친다. 기획 단계의 데이터 모델(2차 테이블 포함)은 [spec.md 5장](spec.md#5-데이터-모델)에 있다.
+현재 스키마를 설명하는 문서다. 기준은 Flyway 마이그레이션(`duri-api/src/main/resources/db/migration` V1~V7)이고, 스키마를 바꾸면 이 문서도 같이 고친다. 기획 단계의 데이터 모델(2차 테이블 포함)은 [spec.md 5장](spec.md#5-데이터-모델)에 있다.
 
 ## 공통 규칙
 
@@ -34,6 +34,7 @@ erDiagram
         VARCHAR nickname
         VARCHAR profile_image_url
         DATE birthday
+        BOOLEAN birthday_lunar
         VARCHAR provider "KAKAO GOOGLE APPLE DEV"
         VARCHAR provider_id
         VARCHAR timezone
@@ -98,6 +99,7 @@ erDiagram
         BIGINT created_by FK
         VARCHAR title
         DATE date
+        BOOLEAN is_lunar
         BOOLEAN repeat_yearly
     }
 ```
@@ -116,7 +118,8 @@ erDiagram
 | email | VARCHAR(255) | Y | 제공자가 준 이메일. 카카오는 동의하지 않으면 없다 |
 | nickname | VARCHAR(50) | N | 처음엔 제공자 닉네임, 마이 탭에서 바꾼다 |
 | profile_image_url | VARCHAR(500) | Y | 제공자 프로필 사진. 로그인할 때마다 갱신 |
-| birthday | DATE | Y | 넣으면 기념일 목록에 생일로 나온다 |
+| birthday | DATE | Y | 넣으면 기념일 목록에 생일로 나온다. 음력 생일이어도 태어난 날의 양력 날짜 |
+| birthday_lunar | BOOLEAN | N | 생일을 음력으로 챙기는지 (V7, 기본 FALSE) |
 | provider | VARCHAR(20) | N | `KAKAO`, `GOOGLE`, `APPLE`(미구현), `DEV`(개발용 로그인) |
 | provider_id | VARCHAR(100) | N | 제공자 쪽 사용자 식별자 |
 | timezone | VARCHAR(50) | N | 기본 `Asia/Seoul`. D-day·기념일의 "오늘"을 정할 때 쓴다 |
@@ -223,9 +226,11 @@ erDiagram
 | created_by | BIGINT | N | FK users |
 | title | VARCHAR(50) | N | |
 | date | DATE | N | 양력 |
+| is_lunar | BOOLEAN | N | 음력으로 챙기는지 (V7, 기본 FALSE). 음력이어도 `date`는 처음 날의 양력 날짜 |
 | repeat_yearly | BOOLEAN | N | 매년 반복 |
 
 - 자동 기념일(100일 단위·주년)과 생일은 저장하지 않는다. `couple.started_on`과 `users.birthday`로 조회할 때마다 계산한다(`AnniversaryCalculator`).
+- 음력 년·월·일·윤달은 저장하지 않는다. 양력 날짜에서 `LunarCalendars`(ICU4J)로 구한다.
 - 인덱스: `idx_anniversary_couple (couple_id)`
 
 ## Redis 키

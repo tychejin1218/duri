@@ -69,7 +69,7 @@ flowchart TB
 
 | 패키지 | 내용 |
 | --- | --- |
-| `common/` | `advice/ExceptionAdvice`, `exception/ApiException`, `response/`(BaseResponse·ErrorResponse·PageResponse), `type/`(ApiStatus·RedisKeys), `constants/`(Constants·ColorPalette), `component/RedisComponent`, `controller/HealthController` |
+| `common/` | `advice/ExceptionAdvice`, `exception/ApiException`, `response/`(BaseResponse·ErrorResponse·PageResponse), `type/`(ApiStatus·RedisKeys), `constants/`(Constants·ColorPalette), `component/RedisComponent`, `util/LunarCalendars`(한국 음력 변환, ICU4J), `controller/HealthController` |
 | `config/` | `MainDataSourceConfig`(Writer/Reader + JPA + QueryDSL), `OpenApiConfig`(Swagger 그룹), `ClockConfig`, `SchedulingConfig` |
 | `config/security/` | `SecurityConfig`(필터 체인, CORS, 공개 경로), JWT 필터(서명·차단 jti·세션 존재 확인)·401/403 핸들러 |
 | `config/security/oauth/` | 소셜 로그인: 인가 요청을 Redis에 저장, 성공 시 토큰 발급 후 프론트로 리다이렉트 |
@@ -82,7 +82,7 @@ flowchart TB
 | `couple/` | 초대 코드, 연결·해제, 사귄 날, 해제 30일 뒤 정리(`CoupleDataPurgeService`) |
 | `event/` | 일정 CRUD. 아래 표 참고 |
 | `comment/` | 일정 댓글 |
-| `anniversary/` | 기념일 조회(자동·생일 계산 포함)와 직접 추가 기념일 CRUD |
+| `anniversary/` | 기념일 조회(자동·생일·음력 계산 포함)와 직접 추가 기념일 CRUD, 음력 해 조회(`LunarController`) |
 | `realtime/` | 실시간 메시지 발행·중계 |
 
 일정 패키지는 클래스가 많아서 따로 적는다.
