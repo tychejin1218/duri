@@ -16,7 +16,10 @@ spring:
     name: duri-api
   # 저장소 루트의 .env(git 제외)에서 소셜 로그인 키 같은 로컬 비밀값을 읽는다. 없으면 무시한다
   config:
-    import: optional:file:../.env[.properties]
+    import:
+      - optional:file:../.env[.properties]
+      # 선거일·임시공휴일 목록
+      - classpath:config/holiday/extra-holidays.yml
   # 소셜 로그인 (카카오, 구글). 키는 환경변수 또는 루트 .env 로 넣는다 (README "소셜 로그인 설정")
   # 제공자에서 돌아오는 주소는 프론트 오리진을 거치도록 고정한다 (개발: Vite 프록시 http://localhost:5173/api)
   security:

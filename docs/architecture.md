@@ -83,6 +83,7 @@ flowchart TB
 | `event/` | 일정 CRUD. 아래 표 참고 |
 | `comment/` | 일정 댓글 |
 | `anniversary/` | 기념일 조회(자동·생일·음력 계산 포함)와 직접 추가 기념일 CRUD, 음력 해 조회(`LunarController`) |
+| `holiday/` | 한국 공휴일 조회. `HolidayCalculator`가 음력·대체공휴일까지 계산하고, 선거일·임시공휴일만 `config/holiday/extra-holidays.yml`에서 읽는다(DB 없음) |
 | `realtime/` | 실시간 메시지 발행·중계 |
 
 일정 패키지는 클래스가 많아서 따로 적는다.
@@ -101,6 +102,7 @@ flowchart TB
 - `application.yml`: 공통 값과 프로필 선택
 - `config/datasource/datasource-{local,dev,stg,prd}.yml`: DB 접속
 - `config/environment/environment-{profile}.yml`: JWT 비밀키, 프론트 주소, 쿠키, Swagger 켜기 등
+- `config/holiday/extra-holidays.yml`: 선거일·임시공휴일 목록(모든 프로필 공통)
 - 비밀 값은 환경 변수로 넣고, 로컬 키는 gitignore된 `.env`에 둔다.
 - Swagger는 local/dev/stg에서만 켠다: `http://localhost:9091/api/swagger-ui.html`
 
@@ -155,6 +157,7 @@ flowchart TB
 | 일정·반복 | `event/` | `features/event/` (CalendarPage, EventDetailPage, EventFormPage) |
 | 댓글 | `comment/` | `features/comment/` (일정 상세 안의 댓글 영역) |
 | 기념일 | `anniversary/` | `features/anniversary/`, 홈·캘린더 표시 |
+| 공휴일 | `holiday/` | `features/event/`의 `useHolidays`(캘린더 전용) |
 | 실시간 | `realtime/`, `config/websocket/` | `app/realtime/` |
 | 홈 | (일정·기념일·커플 API 조합) | `features/home/` |
 

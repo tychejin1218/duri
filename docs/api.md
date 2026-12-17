@@ -89,6 +89,12 @@ curl -s -X POST localhost:9091/api/auth/dev-login -H 'Content-Type: application/
 | DELETE | /anniversaries/{id} | 삭제(논리) | 404 `ANNIVERSARY_NOT_FOUND` |
 | GET | /lunar/years/{year} | 그 음력 해의 달 목록(`month`, `leap`, `days`, `startDate`). 음력 입력 화면용, 1900~2100년 | 400 `VALIDATION_INVALID_REQUEST` |
 
+### 공휴일 (`holiday/`)
+
+| Method | Path | 설명 | 주요 오류 |
+| --- | --- | --- | --- |
+| GET | /holidays?from=&to= | 기간 안의 한국 공휴일(`date`, `name`), 날짜순. 대체공휴일·선거일·임시공휴일 포함, 같은 날 둘이면 항목도 둘. 날짜 둘 다 포함, 최대 400일. 2014~2100년 밖의 해는 빈 목록 | 400 `VALIDATION_INVALID_REQUEST` |
+
 ### 실시간 (WebSocket)
 
 | 항목 | 값 |

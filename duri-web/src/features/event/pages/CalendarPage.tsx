@@ -11,6 +11,7 @@ import MonthGrid from '@/features/event/components/MonthGrid';
 import TimeGrid from '@/features/event/components/TimeGrid';
 import ViewSwitcher from '@/features/event/components/ViewSwitcher';
 import WeekHeader from '@/features/event/components/WeekHeader';
+import { useHolidays } from '@/features/event/hooks/useHolidays';
 import { useEvents } from '@/features/event/hooks/useEvents';
 import {
   dayKey,
@@ -63,7 +64,10 @@ const CalendarPage = () => {
   const selectedKey = dayKey(selected);
   const days = useMemo(() => (view === 'week' ? weekDays(selected) : [parseDayKey(selectedKey)]), [view, selected, selectedKey]);
   const dayEvents = eventsByDay.get(selectedKey) ?? [];
-  const { data: anniversaries } = useAnniversaries(dayKey(range.from), dayKey(addDays(range.to, -1)));
+  const lastKey = dayKey(addDays(range.to, -1));
+  const { data: anniversaries } = useAnniversaries(dayKey(range.from), lastKey);
+  const holidays = useHolidays(dayKey(range.from), lastKey);
+  const selectedHoliday = holidays.get(selectedKey);
   const anniversaryDays = useMemo(() => new Set((anniversaries ?? []).map((occurrence) => occurrence.date)), [anniversaries]);
   const dayAnniversaries = (anniversaries ?? []).filter((occurrence) => occurrence.date === selectedKey);
 
@@ -97,8 +101,8 @@ const CalendarPage = () => {
 
       {view !== 'month' && (
         <div className="flex flex-col">
-          {view === 'week' && <WeekHeader days={days} selectedKey={selectedKey} onSelectDay={(key) => go('day', parseDayKey(key))} />}
-          <AllDayRow days={days} events={events ?? []} anniversaries={anniversaries ?? []} />
+          {view === 'week' && <WeekHeader days={days} selectedKey={selectedKey} holidays={holidays} onSelectDay={(key) => go('day', parseDayKey(key))} />}
+          <AllDayRow days={days} events={events ?? []} anniversaries={anniversaries ?? []} holidays={holidays} />
           <TimeGrid days={days} events={events ?? []} detailed={view === 'day'} />
         </div>
       )}
@@ -110,13 +114,17 @@ const CalendarPage = () => {
             selectedKey={selectedKey}
             eventsByDay={eventsByDay}
             anniversaryDays={anniversaryDays}
+            holidays={holidays}
             onSelect={(key) => select(parseDayKey(key))}
           />
 
           <section aria-label="선택한 날 일정" className="flex flex-col gap-3 border-t border-line pt-4">
-            <h2 className="text-md font-bold">
-              {format(selected, 'M월 d일')} ({weekdayLabel(selected)})
-            </h2>
+            <div className="flex items-baseline gap-2">
+              <h2 className="shrink-0 text-md font-bold">
+                {format(selected, 'M월 d일')} ({weekdayLabel(selected)})
+              </h2>
+              {selectedHoliday && <p className="text-sm text-holiday">{selectedHoliday}</p>}
+            </div>
             {isError ? (
               <div className="flex flex-col items-start gap-2">
                 <p className="text-sm text-muted">일정을 불러오지 못했어요.</p>

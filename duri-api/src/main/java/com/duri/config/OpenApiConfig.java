@@ -112,6 +112,19 @@ public class OpenApiConfig {
   }
 
   /**
+   * 공휴일 API 그룹
+   *
+   * @return GroupedOpenApi
+   */
+  @Bean
+  public GroupedOpenApi holidayApi() {
+    return GroupedOpenApi.builder()
+        .group("공휴일 API")
+        .pathsToMatch("/holidays/**")
+        .build();
+  }
+
+  /**
    * 댓글 API 그룹 (일정 아래 목록·작성과 댓글 수정·삭제)
    *
    * @return GroupedOpenApi

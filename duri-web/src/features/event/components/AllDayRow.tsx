@@ -11,20 +11,23 @@ interface AllDayRowProps {
   days: Date[];
   events: CalendarEvent[];
   anniversaries: AnniversaryOccurrence[];
+  /** 날짜 키별 공휴일 이름 */
+  holidays: Map<string, string>;
 }
 
-/** 시간표 위 "종일" 줄: 그 날의 기념일과 종일 일정 칩. 하나도 없으면 그리지 않는다 */
-const AllDayRow = ({ days, events, anniversaries }: AllDayRowProps) => {
+/** 시간표 위 "종일" 줄: 그 날의 공휴일·기념일과 종일 일정 칩. 하나도 없으면 그리지 않는다 */
+const AllDayRow = ({ days, events, anniversaries, holidays }: AllDayRowProps) => {
   const allDay = events.filter((event) => event.allDay);
   const columns = days.map((day) => {
     const key = dayKey(day);
     return {
       key,
+      holiday: holidays.get(key),
       anniversaries: anniversaries.filter((occurrence) => occurrence.date === key),
       events: allDay.filter((event) => eventDayKeys(event).includes(key)),
     };
   });
-  if (columns.every((column) => column.anniversaries.length + column.events.length === 0)) return null;
+  if (columns.every((column) => !column.holiday && column.anniversaries.length + column.events.length === 0)) return null;
 
   return (
     <div aria-label="종일" className="flex border-b border-line py-1">
@@ -32,6 +35,7 @@ const AllDayRow = ({ days, events, anniversaries }: AllDayRowProps) => {
       <div className="grid flex-1 gap-0.5" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
         {columns.map((column) => (
           <div key={column.key} className="flex min-w-0 flex-col gap-0.5">
+            {column.holiday && <span className="truncate px-1 text-xs leading-5 text-holiday">{column.holiday}</span>}
             {column.anniversaries.map((occurrence) => (
               <span
                 key={`${occurrence.type}-${occurrence.id ?? occurrence.userId ?? occurrence.title}`}

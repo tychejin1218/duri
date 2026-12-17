@@ -81,6 +81,7 @@ export const defaultHandlers = [
   http.get('/api/events', () => ok([])),
   http.get('/api/anniversaries', () => ok([])),
   http.get('/api/events/:id/comments', () => ok([])),
+  http.get('/api/holidays', () => ok([])),
   http.get('/api/auth/sessions', () => ok([])),
   http.get('/api/lunar/years/:year', ({ params }) => ok(lunarYear(Number(params.year)))),
 ];

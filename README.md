@@ -89,6 +89,14 @@ npm run dev
 홈 화면에 추가(PWA 설치)와 서비스 워커는 HTTPS 또는 localhost에서만 동작한다. LAN 주소(http)에서는 화면 확인만 된다.
 설치까지 시험하려면 `npm run build && npm run preview`를 HTTPS 터널(예: cloudflared, ngrok)로 연다.
 
+## 선거일·임시공휴일 추가하기
+
+설날·추석·대체공휴일 등은 자동으로 계산한다. 선거일과 임시공휴일만 새로 지정되면 `duri-api/src/main/resources/config/holiday/extra-holidays.yml`에 한 줄 추가하고 백엔드를 다시 띄운다.
+
+```yaml
+      - { date: 2028-04-12, name: 국회의원 선거일 }
+```
+
 ## 테스트와 검사
 
 ```bash

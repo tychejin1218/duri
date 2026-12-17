@@ -26,7 +26,7 @@
   - `common/`: `advice/`(ExceptionAdvice), `exception/`(ApiException), `response/`(BaseResponse, ErrorResponse, PageResponse), `type/`(ApiStatus), `constants/`, `util/`(LunarCalendars), `controller/`(Health)
   - `config/`: `MainDataSourceConfig`(Writer/Reader 분리 + JPA + QueryDSL), `security/`, `web/`, `OpenApiConfig`
   - `domain/entity/`: 모든 JPA 엔티티 (`BaseAudit` 상속), `domain/repository/`: JPA Repository
-  - 기능 패키지 `auth/`, `user/`, `couple/`, `event/`, `anniversary/`, `comment/` 안에 `controller/`, `service/`, `dto/`, 필요하면 `repository/`(QueryDSL)
+  - 기능 패키지 `auth/`, `user/`, `couple/`, `event/`, `anniversary/`, `comment/`, `holiday/` 안에 `controller/`, `service/`, `dto/`, 필요하면 `repository/`(QueryDSL)
 - 계층: Controller → Service → `{기능}/repository`(QueryDSL) / `domain/repository`(JPA) → MySQL
 - 조회 메서드는 `@Transactional(readOnly = true)`(Reader DB로 라우팅), 변경 메서드는 `@Transactional`
 - 성공 응답은 `BaseResponse.ok(data)` / `BaseResponse.ok()`. 페이지는 `PageResponse`
