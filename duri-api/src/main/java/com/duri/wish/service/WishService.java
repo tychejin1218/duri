@@ -58,7 +58,7 @@ public class WishService {
    */
   @Transactional(readOnly = true)
   public List<WishDto.WishResponse> getWishList(Long userId) {
-    Couple couple = findActiveCouple(userId);
+    Couple couple = coupleRepository.getActiveByUserId(userId);
     List<WishItem> items = wishItemRepository.findAllByCoupleId(couple.getId()).stream()
         .sorted(LIST_ORDER)
         .toList();
@@ -81,7 +81,7 @@ public class WishService {
    */
   @Transactional(readOnly = true)
   public WishDto.WishResponse getWish(Long userId, Long wishId) {
-    return toResponse(findCoupleWish(findActiveCouple(userId), wishId), userId);
+    return toResponse(findCoupleWish(coupleRepository.getActiveByUserId(userId), wishId), userId);
   }
 
   /**
@@ -93,7 +93,7 @@ public class WishService {
    */
   @Transactional
   public WishDto.WishResponse insertWish(Long userId, WishDto.UpsertRequest request) {
-    Couple couple = findActiveCouple(userId);
+    Couple couple = coupleRepository.getActiveByUserId(userId);
     WishItem item = wishItemRepository.save(
         WishItem.create(couple.getId(), userId, request.toContent()));
     notifyChanged(couple, userId);
@@ -111,7 +111,7 @@ public class WishService {
   @Transactional
   public WishDto.WishResponse updateWish(Long userId, Long wishId,
       WishDto.UpsertRequest request) {
-    Couple couple = findActiveCouple(userId);
+    Couple couple = coupleRepository.getActiveByUserId(userId);
     WishItem item = findCoupleWish(couple, wishId);
     item.update(request.toContent());
     notifyChanged(couple, userId);
@@ -128,7 +128,7 @@ public class WishService {
    */
   @Transactional
   public WishDto.WishResponse updateWishDone(Long userId, Long wishId, boolean done) {
-    Couple couple = findActiveCouple(userId);
+    Couple couple = coupleRepository.getActiveByUserId(userId);
     WishItem item = findCoupleWish(couple, wishId);
     if (item.isDone() != done) {
       final Instant doneAt = done ? clock.instant() : null;
@@ -146,7 +146,7 @@ public class WishService {
    */
   @Transactional
   public void deleteWish(Long userId, Long wishId) {
-    Couple couple = findActiveCouple(userId);
+    Couple couple = coupleRepository.getActiveByUserId(userId);
     findCoupleWish(couple, wishId).softDelete();
     notifyChanged(couple, userId);
   }
@@ -162,7 +162,7 @@ public class WishService {
   @Transactional
   public EventDto.EventResponse insertWishEvent(Long userId, Long wishId,
       EventDto.CreateRequest request) {
-    Couple couple = findActiveCouple(userId);
+    Couple couple = coupleRepository.getActiveByUserId(userId);
     WishItem item = findCoupleWish(couple, wishId);
     EventDto.EventResponse event = eventService.insertEvent(userId, request);
     item.linkEvent(event.id());
@@ -194,10 +194,5 @@ public class WishService {
     return wishItemRepository.findById(wishId)
         .filter(item -> item.getCoupleId().equals(couple.getId()))
         .orElseThrow(() -> new ApiException(ApiStatus.WISH_NOT_FOUND));
-  }
-
-  private Couple findActiveCouple(Long userId) {
-    return coupleRepository.findActiveByUserId(userId)
-        .orElseThrow(() -> new ApiException(ApiStatus.COUPLE_NOT_FOUND));
   }
 }

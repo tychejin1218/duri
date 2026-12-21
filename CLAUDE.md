@@ -41,7 +41,8 @@
 - 스키마 변경은 Flyway 마이그레이션(`src/main/resources/db/migration`)으로만. JPA `ddl-auto`는 쓰지 않는다
 - 엔티티를 컨트롤러 응답으로 직접 반환하지 않는다
 - 실시간 이벤트는 커밋 후(`@TransactionalEventListener(AFTER_COMMIT)`) 전송
-- 서비스 로직에는 테스트 작성. DB 통합 테스트는 Testcontainers(MySQL)로 `support/IntegrationTestSupport`를 상속
+- 서비스 로직에는 테스트 작성. DB 통합 테스트는 Testcontainers(MySQL)로 `support/IntegrationTestSupport`를 상속. 커플 연결은 `TestUsers.connect`, MockMvc는 `newMockMvc()`, 오류 코드 확인은 `statusOf`를 쓴다
+- 연결된 커플이 있어야 하는 기능은 `CoupleRepository.getActiveByUserId`(없으면 `COUPLE_NOT_FOUND`), 사용자 조회는 `UserRepository.getUser`(없으면 `USER_NOT_FOUND`)를 쓴다. 서비스마다 같은 조회 메서드를 다시 만들지 않는다
 
 ## 프론트엔드 규칙
 

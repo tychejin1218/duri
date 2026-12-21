@@ -1,6 +1,5 @@
 package com.duri.event.controller;
 
-import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -8,7 +7,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.duri.couple.service.CoupleService;
 import com.duri.domain.entity.User;
 import com.duri.support.IntegrationTestSupport;
 import com.duri.support.TestUsers;
@@ -20,8 +18,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.context.WebApplicationContext;
 
 @DisplayName("일정 API 테스트")
 class EventControllerTest extends IntegrationTestSupport {
@@ -30,13 +26,7 @@ class EventControllerTest extends IntegrationTestSupport {
   private static final String RANGE_TO = "2027-01-01T00:00:00Z";
 
   @Autowired
-  private WebApplicationContext wac;
-
-  @Autowired
   private TestUsers testUsers;
-
-  @Autowired
-  private CoupleService coupleService;
 
   private MockMvc mockMvc;
   private User minsu;
@@ -44,10 +34,10 @@ class EventControllerTest extends IntegrationTestSupport {
 
   @BeforeEach
   void setup() {
-    mockMvc = MockMvcBuilders.webAppContextSetup(wac).apply(springSecurity()).build();
+    mockMvc = newMockMvc();
     minsu = testUsers.create("민수");
     jieun = testUsers.create("지은");
-    coupleService.acceptInvite(jieun.getId(), coupleService.issueInvite(minsu.getId()).code());
+    testUsers.connect(minsu, jieun);
   }
 
   private static String body(String visibility, String title) {

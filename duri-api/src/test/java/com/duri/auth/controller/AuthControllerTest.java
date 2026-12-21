@@ -1,7 +1,6 @@
 package com.duri.auth.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -24,14 +23,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.context.WebApplicationContext;
 
 @DisplayName("인증·사용자 API 테스트")
 class AuthControllerTest extends IntegrationTestSupport {
-
-  @Autowired
-  private WebApplicationContext wac;
 
   private MockMvc mockMvc;
 
@@ -43,7 +37,7 @@ class AuthControllerTest extends IntegrationTestSupport {
 
   @BeforeEach
   void setup() {
-    mockMvc = MockMvcBuilders.webAppContextSetup(wac).apply(springSecurity()).build();
+    mockMvc = newMockMvc();
   }
 
   private MvcResult devLogin(String account) throws Exception {

@@ -1,6 +1,5 @@
 package com.duri.user.controller;
 
-import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -17,14 +16,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.context.WebApplicationContext;
 
 @DisplayName("내 정보 수정 API 테스트")
 class UserControllerTest extends IntegrationTestSupport {
-
-  @Autowired
-  private WebApplicationContext wac;
 
   @Autowired
   private TestUsers testUsers;
@@ -35,7 +29,7 @@ class UserControllerTest extends IntegrationTestSupport {
 
   @BeforeEach
   void setup() {
-    mockMvc = MockMvcBuilders.webAppContextSetup(wac).apply(springSecurity()).build();
+    mockMvc = newMockMvc();
     user = testUsers.create("두리");
   }
 

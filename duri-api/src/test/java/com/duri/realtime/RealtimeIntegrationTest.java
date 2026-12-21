@@ -100,7 +100,7 @@ class RealtimeIntegrationTest extends IntegrationTestSupport {
   }
 
   private void connectCouple() {
-    coupleService.acceptInvite(jieun.getId(), coupleService.issueInvite(minsu.getId()).code());
+    testUsers.connect(minsu, jieun);
   }
 
   private String url() {

@@ -1,6 +1,5 @@
 package com.duri.holiday.controller;
 
-import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -14,14 +13,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.context.WebApplicationContext;
 
 @DisplayName("공휴일 API 테스트")
 class HolidayControllerTest extends IntegrationTestSupport {
-
-  @Autowired
-  private WebApplicationContext wac;
 
   @Autowired
   private TestUsers testUsers;
@@ -31,7 +25,7 @@ class HolidayControllerTest extends IntegrationTestSupport {
 
   @BeforeEach
   void setup() {
-    mockMvc = MockMvcBuilders.webAppContextSetup(wac).apply(springSecurity()).build();
+    mockMvc = newMockMvc();
     bearer = testUsers.bearer(testUsers.create("민수"));
   }
 

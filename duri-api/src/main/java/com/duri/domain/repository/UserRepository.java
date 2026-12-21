@@ -1,5 +1,7 @@
 package com.duri.domain.repository;
 
+import com.duri.common.exception.ApiException;
+import com.duri.common.type.ApiStatus;
 import com.duri.domain.entity.AuthProvider;
 import com.duri.domain.entity.User;
 import jakarta.persistence.LockModeType;
@@ -33,4 +35,15 @@ public interface UserRepository extends JpaRepository<User, Long> {
    */
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   List<User> findAllByIdInOrderByIdAsc(Collection<Long> ids);
+
+  /**
+   * 번호로 사용자 조회
+   *
+   * @param userId 사용자 번호
+   * @return 사용자
+   * @throws ApiException 없으면 {@link ApiStatus#USER_NOT_FOUND}
+   */
+  default User getUser(Long userId) {
+    return findById(userId).orElseThrow(() -> new ApiException(ApiStatus.USER_NOT_FOUND));
+  }
 }

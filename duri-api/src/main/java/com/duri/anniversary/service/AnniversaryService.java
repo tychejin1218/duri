@@ -54,9 +54,9 @@ public class AnniversaryService {
     if (to.isBefore(from) || ChronoUnit.DAYS.between(from, to) > MAX_RANGE_DAYS) {
       throw new ApiException(ApiStatus.ANNIVERSARY_RANGE_INVALID);
     }
-    Couple couple = findActiveCouple(userId);
-    User me = findUser(userId);
-    User partner = findUser(couple.partnerIdOf(userId));
+    Couple couple = coupleRepository.getActiveByUserId(userId);
+    User me = userRepository.getUser(userId);
+    User partner = userRepository.getUser(couple.partnerIdOf(userId));
     List<AnniversaryCalculator.Person> people = List.of(
         new AnniversaryCalculator.Person(me.getId(), me.getNickname(), me.getBirthday(),
             me.isBirthdayLunar()),
@@ -79,7 +79,7 @@ public class AnniversaryService {
   @Transactional(readOnly = true)
   public AnniversaryDto.AnniversaryResponse getAnniversary(Long userId, Long anniversaryId) {
     return AnniversaryDto.AnniversaryResponse.from(
-        findCoupleAnniversary(findActiveCouple(userId), anniversaryId));
+        findCoupleAnniversary(coupleRepository.getActiveByUserId(userId), anniversaryId));
   }
 
   /**
@@ -93,7 +93,7 @@ public class AnniversaryService {
   public AnniversaryDto.AnniversaryResponse insertAnniversary(Long userId,
       AnniversaryDto.UpsertRequest request) {
     checkLunarDate(request);
-    Couple couple = findActiveCouple(userId);
+    Couple couple = coupleRepository.getActiveByUserId(userId);
     Anniversary anniversary = anniversaryRepository.save(Anniversary.create(couple.getId(), userId,
         request.title().strip(), request.date(), request.lunar(), request.repeatYearly()));
     notifyChanged(couple, userId);
@@ -112,7 +112,7 @@ public class AnniversaryService {
   public AnniversaryDto.AnniversaryResponse updateAnniversary(Long userId, Long anniversaryId,
       AnniversaryDto.UpsertRequest request) {
     checkLunarDate(request);
-    Couple couple = findActiveCouple(userId);
+    Couple couple = coupleRepository.getActiveByUserId(userId);
     Anniversary anniversary = findCoupleAnniversary(couple, anniversaryId);
     anniversary.update(request.title().strip(), request.date(), request.lunar(),
         request.repeatYearly());
@@ -128,7 +128,7 @@ public class AnniversaryService {
    */
   @Transactional
   public void deleteAnniversary(Long userId, Long anniversaryId) {
-    Couple couple = findActiveCouple(userId);
+    Couple couple = coupleRepository.getActiveByUserId(userId);
     findCoupleAnniversary(couple, anniversaryId).softDelete();
     notifyChanged(couple, userId);
   }
@@ -149,15 +149,5 @@ public class AnniversaryService {
     return anniversaryRepository.findById(anniversaryId)
         .filter(anniversary -> anniversary.getCoupleId().equals(couple.getId()))
         .orElseThrow(() -> new ApiException(ApiStatus.ANNIVERSARY_NOT_FOUND));
-  }
-
-  private Couple findActiveCouple(Long userId) {
-    return coupleRepository.findActiveByUserId(userId)
-        .orElseThrow(() -> new ApiException(ApiStatus.COUPLE_NOT_FOUND));
-  }
-
-  private User findUser(Long userId) {
-    return userRepository.findById(userId)
-        .orElseThrow(() -> new ApiException(ApiStatus.USER_NOT_FOUND));
   }
 }

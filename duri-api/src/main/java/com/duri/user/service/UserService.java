@@ -43,7 +43,7 @@ public class UserService {
    */
   @Transactional(readOnly = true)
   public UserDto.UserResponse getMe(Long userId) {
-    return UserDto.UserResponse.from(findUser(userId));
+    return UserDto.UserResponse.from(userRepository.getUser(userId));
   }
 
   /**
@@ -57,7 +57,7 @@ public class UserService {
    */
   @Transactional
   public UserDto.UserResponse updateMe(Long userId, UserDto.UpdateRequest request) {
-    User user = findUser(userId);
+    User user = userRepository.getUser(userId);
     String timezone = request.timezone() == null ? user.getTimezone() : validZone(request.timezone());
     if (request.birthday() != null
         && !request.birthday().isBefore(LocalDate.now(clock.withZone(ZoneId.of(timezone))))) {
@@ -73,11 +73,6 @@ public class UserService {
     couple.ifPresent(c -> realtimeNotifier.notify(
         RealtimeMessage.of(RealtimeType.PARTNER_UPDATED, userId), c.partnerIdOf(userId)));
     return UserDto.UserResponse.from(user);
-  }
-
-  private User findUser(Long userId) {
-    return userRepository.findById(userId)
-        .orElseThrow(() -> new ApiException(ApiStatus.USER_NOT_FOUND));
   }
 
   /**
@@ -103,7 +98,7 @@ public class UserService {
     if (partnerId == null) {
       return;
     }
-    String partnerColor = findUser(partnerId).getColor();
+    String partnerColor = userRepository.getUser(partnerId).getColor();
     if (color.toUpperCase(Locale.ROOT).equals(partnerColor)) {
       throw new ApiException(ApiStatus.USER_COLOR_TAKEN);
     }

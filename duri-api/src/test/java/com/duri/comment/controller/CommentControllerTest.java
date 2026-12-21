@@ -1,6 +1,5 @@
 package com.duri.comment.controller;
 
-import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -8,7 +7,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.duri.couple.service.CoupleService;
 import com.duri.domain.entity.EventVisibility;
 import com.duri.domain.entity.User;
 import com.duri.event.dto.EventDto;
@@ -24,20 +22,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.context.WebApplicationContext;
 
 @DisplayName("일정 댓글 API 테스트")
 class CommentControllerTest extends IntegrationTestSupport {
 
   @Autowired
-  private WebApplicationContext wac;
-
-  @Autowired
   private TestUsers testUsers;
-
-  @Autowired
-  private CoupleService coupleService;
 
   @Autowired
   private EventService eventService;
@@ -49,10 +39,10 @@ class CommentControllerTest extends IntegrationTestSupport {
 
   @BeforeEach
   void setup() {
-    mockMvc = MockMvcBuilders.webAppContextSetup(wac).apply(springSecurity()).build();
+    mockMvc = newMockMvc();
     minsu = testUsers.create("민수");
     jieun = testUsers.create("지은");
-    coupleService.acceptInvite(jieun.getId(), coupleService.issueInvite(minsu.getId()).code());
+    testUsers.connect(minsu, jieun);
     Instant start = Instant.parse("2026-12-24T09:00:00Z");
     eventId = eventService.insertEvent(minsu.getId(), new EventDto.CreateRequest(
         EventVisibility.SHARED, "저녁 데이트", null, null, false, start, start.plusSeconds(7200),

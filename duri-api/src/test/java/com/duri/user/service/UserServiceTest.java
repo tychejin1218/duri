@@ -3,7 +3,6 @@ package com.duri.user.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.duri.common.exception.ApiException;
 import com.duri.common.type.ApiStatus;
 import com.duri.couple.service.CoupleService;
 import com.duri.domain.entity.User;
@@ -32,10 +31,6 @@ class UserServiceTest extends IntegrationTestSupport {
 
   private static UserDto.UpdateRequest color(String color) {
     return new UserDto.UpdateRequest(null, null, null, color, null);
-  }
-
-  private static ApiStatus statusOf(Throwable throwable) {
-    return ((ApiException) throwable).getApiStatus();
   }
 
   private void connect(User inviter, User accepter) {

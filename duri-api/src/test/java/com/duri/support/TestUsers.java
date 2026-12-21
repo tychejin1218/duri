@@ -2,6 +2,7 @@ package com.duri.support;
 
 import com.duri.auth.support.AuthSessionStore;
 import com.duri.config.jwt.JwtTokenProvider;
+import com.duri.couple.service.CoupleService;
 import com.duri.domain.entity.AuthProvider;
 import com.duri.domain.entity.User;
 import com.duri.domain.repository.UserRepository;
@@ -20,6 +21,7 @@ public class TestUsers {
   private final UserRepository userRepository;
   private final JwtTokenProvider jwtTokenProvider;
   private final AuthSessionStore authSessionStore;
+  private final CoupleService coupleService;
 
   /**
    * 생성자
@@ -27,12 +29,14 @@ public class TestUsers {
    * @param userRepository   사용자 저장소
    * @param jwtTokenProvider JWT 제공자
    * @param authSessionStore 로그인 세션 저장소
+   * @param coupleService    커플 서비스
    */
   public TestUsers(UserRepository userRepository, JwtTokenProvider jwtTokenProvider,
-      AuthSessionStore authSessionStore) {
+      AuthSessionStore authSessionStore, CoupleService coupleService) {
     this.userRepository = userRepository;
     this.jwtTokenProvider = jwtTokenProvider;
     this.authSessionStore = authSessionStore;
+    this.coupleService = coupleService;
   }
 
   /**
@@ -44,6 +48,18 @@ public class TestUsers {
   public User create(String nickname) {
     return userRepository.save(User.create(
         AuthProvider.KAKAO, UUID.randomUUID().toString(), null, nickname, null));
+  }
+
+  /**
+   * 두 사람을 커플로 연결 (초대 코드 발급 → 수락)
+   *
+   * @param inviter 초대한 사람
+   * @param invitee 수락한 사람
+   * @return 커플 번호
+   */
+  public Long connect(User inviter, User invitee) {
+    return coupleService.acceptInvite(invitee.getId(),
+        coupleService.issueInvite(inviter.getId()).code()).id();
   }
 
   /**

@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.duri.anniversary.dto.AnniversaryDto;
-import com.duri.common.exception.ApiException;
 import com.duri.common.type.ApiStatus;
 import com.duri.couple.service.CoupleService;
 import com.duri.domain.entity.AnniversaryType;
@@ -39,12 +38,8 @@ class AnniversaryServiceTest extends IntegrationTestSupport {
   void connectCouple() {
     minsu = testUsers.create("민수");
     jieun = testUsers.create("지은");
-    coupleService.acceptInvite(jieun.getId(), coupleService.issueInvite(minsu.getId()).code());
+    testUsers.connect(minsu, jieun);
     today = LocalDate.now(ZoneId.of("Asia/Seoul"));
-  }
-
-  private static ApiStatus statusOf(Throwable throwable) {
-    return ((ApiException) throwable).getApiStatus();
   }
 
   private static AnniversaryDto.UpsertRequest request(String title, LocalDate date,

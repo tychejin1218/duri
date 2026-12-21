@@ -63,7 +63,7 @@ public class EventService {
     if (!to.isAfter(from) || Duration.between(from, to).compareTo(MAX_RANGE) > 0) {
       throw new ApiException(ApiStatus.EVENT_RANGE_INVALID);
     }
-    Couple couple = findActiveCouple(userId);
+    Couple couple = coupleRepository.getActiveByUserId(userId);
     List<Event> events = eventQueryRepository.selectEventList(couple.getId(), userId, from, to);
     List<Long> recurringIds = events.stream().filter(Event::isRecurring).map(Event::getId).toList();
     Map<Long, List<EventException>> exceptions = recurringIds.isEmpty()
@@ -91,7 +91,7 @@ public class EventService {
    */
   @Transactional(readOnly = true)
   public EventDto.EventResponse getEvent(Long userId, Long eventId, Instant occurrence) {
-    Event event = findVisibleEvent(findActiveCouple(userId), userId, eventId);
+    Event event = findVisibleEvent(coupleRepository.getActiveByUserId(userId), userId, eventId);
     return EventDto.EventResponse.of(event, occurrenceOf(event, occurrence), userId);
   }
 
@@ -104,7 +104,7 @@ public class EventService {
    */
   @Transactional
   public EventDto.EventResponse insertEvent(Long userId, EventDto.CreateRequest request) {
-    Couple couple = findActiveCouple(userId);
+    Couple couple = coupleRepository.getActiveByUserId(userId);
     Event event = eventEditor.insert(couple.getId(), userId, request);
     eventAudience.notifyEvent(RealtimeType.EVENT_CREATED, couple, event, event.getVisibility(), userId);
     return EventDto.EventResponse.of(event, firstOccurrence(event), userId);
@@ -125,7 +125,7 @@ public class EventService {
   @Transactional
   public EventDto.EventResponse updateEvent(Long userId, Long eventId, EventScope scope,
       Instant occurrence, EventDto.UpdateRequest request) {
-    Couple couple = findActiveCouple(userId);
+    Couple couple = coupleRepository.getActiveByUserId(userId);
     Event event = findVisibleEvent(couple, userId, eventId);
     if (!event.isEditableBy(userId)
         || !event.isOwnedBy(userId) && request.visibility() != event.getVisibility()) {
@@ -161,7 +161,7 @@ public class EventService {
    */
   @Transactional
   public void deleteEvent(Long userId, Long eventId, EventScope scope, Instant occurrence) {
-    Couple couple = findActiveCouple(userId);
+    Couple couple = coupleRepository.getActiveByUserId(userId);
     Event event = findVisibleEvent(couple, userId, eventId);
     if (!event.isEditableBy(userId)) {
       throw new ApiException(ApiStatus.EVENT_FORBIDDEN);
@@ -191,7 +191,7 @@ public class EventService {
    */
   @Transactional(readOnly = true)
   public Instant getCommentKey(Long userId, Long eventId, Instant occurrence) {
-    Event event = findVisibleEvent(findActiveCouple(userId), userId, eventId);
+    Event event = findVisibleEvent(coupleRepository.getActiveByUserId(userId), userId, eventId);
     if (event.isBusyFor(userId)) {
       throw new ApiException(ApiStatus.COMMENT_FORBIDDEN);
     }
@@ -249,11 +249,6 @@ public class EventService {
     return event.isRecurring()
         ? EventRecurrence.Occurrence.of(event, event.times())
         : EventRecurrence.Occurrence.single(event);
-  }
-
-  private Couple findActiveCouple(Long userId) {
-    return coupleRepository.findActiveByUserId(userId)
-        .orElseThrow(() -> new ApiException(ApiStatus.COUPLE_NOT_FOUND));
   }
 
   private Event findVisibleEvent(Couple couple, Long userId, Long eventId) {

@@ -1,5 +1,7 @@
 package com.duri.domain.repository;
 
+import com.duri.common.exception.ApiException;
+import com.duri.common.type.ApiStatus;
 import com.duri.domain.entity.Couple;
 import com.duri.domain.entity.CoupleStatus;
 import java.time.Instant;
@@ -23,6 +25,18 @@ public interface CoupleRepository extends JpaRepository<Couple, Long> {
   @Query("select c from Couple c where c.status = com.duri.domain.entity.CoupleStatus.ACTIVE"
       + " and (c.firstUserId = :userId or c.secondUserId = :userId)")
   Optional<Couple> findActiveByUserId(@Param("userId") Long userId);
+
+  /**
+   * 사용자가 속한 ACTIVE 커플. 커플이 있어야 쓸 수 있는 기능에서 쓴다
+   *
+   * @param userId 사용자 번호
+   * @return 커플
+   * @throws ApiException 연결된 커플이 없으면 {@link ApiStatus#COUPLE_NOT_FOUND}
+   */
+  default Couple getActiveByUserId(Long userId) {
+    return findActiveByUserId(userId)
+        .orElseThrow(() -> new ApiException(ApiStatus.COUPLE_NOT_FOUND));
+  }
 
   /**
    * 같은 두 사람의 가장 최근 커플 (상태별)

@@ -3,7 +3,6 @@ package com.duri.event.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.duri.common.exception.ApiException;
 import com.duri.common.type.ApiStatus;
 import com.duri.couple.service.CoupleService;
 import com.duri.domain.entity.EventVisibility;
@@ -43,12 +42,7 @@ class EventServiceTest extends IntegrationTestSupport {
   void connectCouple() {
     minsu = testUsers.create("민수");
     jieun = testUsers.create("지은");
-    String code = coupleService.issueInvite(minsu.getId()).code();
-    coupleService.acceptInvite(jieun.getId(), code);
-  }
-
-  private static ApiStatus statusOf(Throwable throwable) {
-    return ((ApiException) throwable).getApiStatus();
+    testUsers.connect(minsu, jieun);
   }
 
   private static EventDto.CreateRequest timed(EventVisibility visibility, String title) {

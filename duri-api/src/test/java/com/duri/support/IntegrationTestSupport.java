@@ -1,10 +1,18 @@
 package com.duri.support;
 
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+
+import com.duri.common.exception.ApiException;
+import com.duri.common.type.ApiStatus;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.mysql.MySQLContainer;
 import org.testcontainers.utility.DockerImageName;
@@ -31,6 +39,29 @@ public abstract class IntegrationTestSupport {
   static {
     MYSQL.start();
     REDIS.start();
+  }
+
+  @Autowired
+  private WebApplicationContext webApplicationContext;
+
+  /**
+   * 예외에 담긴 오류 코드
+   *
+   * @param throwable {@link ApiException}
+   * @return 오류 코드
+   */
+  protected static ApiStatus statusOf(Throwable throwable) {
+    return ((ApiException) throwable).getApiStatus();
+  }
+
+  /**
+   * 보안 필터를 붙인 MockMvc
+   *
+   * @return MockMvc
+   */
+  protected MockMvc newMockMvc() {
+    return MockMvcBuilders.webAppContextSetup(webApplicationContext).apply(springSecurity())
+        .build();
   }
 
   @DynamicPropertySource

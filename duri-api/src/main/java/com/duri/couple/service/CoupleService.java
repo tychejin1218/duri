@@ -119,10 +119,10 @@ public class CoupleService {
    */
   @Transactional
   public CoupleDto.CoupleResponse updateStartedOn(Long userId, LocalDate startedOn) {
-    if (startedOn.isAfter(todayOf(findUser(userId)))) {
+    if (startedOn.isAfter(todayOf(userRepository.getUser(userId)))) {
       throw new ApiException(ApiStatus.VALIDATION_INVALID_REQUEST, "사귄 날은 오늘 이후로 정할 수 없습니다.");
     }
-    Couple couple = findActiveCouple(userId);
+    Couple couple = coupleRepository.getActiveByUserId(userId);
     couple.changeStartedOn(startedOn);
     notifyCouple(RealtimeType.COUPLE_UPDATED, couple, userId);
     return toResponse(couple, userId);
@@ -136,7 +136,7 @@ public class CoupleService {
    */
   @Transactional
   public void disconnect(Long userId) {
-    Couple couple = findActiveCouple(userId);
+    Couple couple = coupleRepository.getActiveByUserId(userId);
     couple.disconnect(clock.instant());
     notifyCouple(RealtimeType.COUPLE_DISCONNECTED, couple, userId);
   }
@@ -212,19 +212,9 @@ public class CoupleService {
   }
 
   private CoupleDto.CoupleResponse toResponse(Couple couple, Long userId) {
-    User me = findUser(userId);
-    User partner = findUser(couple.partnerIdOf(userId));
+    User me = userRepository.getUser(userId);
+    User partner = userRepository.getUser(couple.partnerIdOf(userId));
     return CoupleDto.CoupleResponse.of(couple, partner, ddayOf(couple.getStartedOn(), todayOf(me)));
-  }
-
-  private Couple findActiveCouple(Long userId) {
-    return coupleRepository.findActiveByUserId(userId)
-        .orElseThrow(() -> new ApiException(ApiStatus.COUPLE_NOT_FOUND));
-  }
-
-  private User findUser(Long userId) {
-    return userRepository.findById(userId)
-        .orElseThrow(() -> new ApiException(ApiStatus.USER_NOT_FOUND));
   }
 
   private LocalDate todayOf(User user) {

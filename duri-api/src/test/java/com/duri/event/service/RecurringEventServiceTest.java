@@ -3,9 +3,7 @@ package com.duri.event.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.duri.common.exception.ApiException;
 import com.duri.common.type.ApiStatus;
-import com.duri.couple.service.CoupleService;
 import com.duri.domain.entity.EventScope;
 import com.duri.domain.entity.EventVisibility;
 import com.duri.domain.entity.RepeatFrequency;
@@ -35,9 +33,6 @@ class RecurringEventServiceTest extends IntegrationTestSupport {
   private EventService eventService;
 
   @Autowired
-  private CoupleService coupleService;
-
-  @Autowired
   private TestUsers testUsers;
 
   private User minsu;
@@ -47,11 +42,7 @@ class RecurringEventServiceTest extends IntegrationTestSupport {
   void connectCouple() {
     minsu = testUsers.create("민수");
     jieun = testUsers.create("지은");
-    coupleService.acceptInvite(jieun.getId(), coupleService.issueInvite(minsu.getId()).code());
-  }
-
-  private static ApiStatus statusOf(Throwable throwable) {
-    return ((ApiException) throwable).getApiStatus();
+    testUsers.connect(minsu, jieun);
   }
 
   private static Instant weeks(long count) {

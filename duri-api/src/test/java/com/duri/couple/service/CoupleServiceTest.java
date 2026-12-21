@@ -49,10 +49,6 @@ class CoupleServiceTest extends IntegrationTestSupport {
     return LocalDate.now(ZoneId.of("Asia/Seoul"));
   }
 
-  private static ApiStatus statusOf(Throwable throwable) {
-    return ((ApiException) throwable).getApiStatus();
-  }
-
   private CoupleDto.CoupleResponse connect(User inviter, User accepter) {
     String code = coupleService.issueInvite(inviter.getId()).code();
     return coupleService.acceptInvite(accepter.getId(), code);
