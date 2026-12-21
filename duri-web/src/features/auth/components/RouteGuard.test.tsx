@@ -40,6 +40,6 @@ describe('RouteGuard', () => {
     const router = renderRoute('/my');
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
-    expect(screen.getByText('카카오로 시작하기')).toBeInTheDocument();
+    expect(await screen.findByText('카카오로 시작하기')).toBeInTheDocument();
   });
 });

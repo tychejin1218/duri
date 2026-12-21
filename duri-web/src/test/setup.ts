@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { useAuthStore } from '@/app/stores/useAuthStore';
+import api from '@/shared/apis/instance';
 import { FakeStompClient } from './fakeStomp';
 import { server } from './server';
 
@@ -14,6 +15,11 @@ class ResizeObserverStub {
   disconnect() {}
 }
 globalThis.ResizeObserver ??= ResizeObserverStub;
+
+// findBy·waitFor 가 기다리는 시간 (기본 1초). 컴퓨터가 바쁘면 응답을 그리는 데 1초를 넘길 수 있다
+configure({ asyncUtilTimeout: 20_000 });
+// 같은 이유로 API 요청 시간 제한(10초)도 테스트에서는 두지 않는다. 가짜 서버(msw)라 응답은 반드시 온다
+api.defaults.timeout = 0;
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {

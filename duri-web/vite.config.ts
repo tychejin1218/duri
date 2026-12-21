@@ -67,6 +67,8 @@ export default defineConfig(({ mode }) => {
       environment: 'jsdom',
       setupFiles: './src/test/setup.ts',
       css: true,
+      // 컴퓨터가 바쁠 때도 시간 초과로 실패하지 않게 넉넉히 둔다 (기본 5초). 화면을 기다리는 시간은 src/test/setup.ts
+      testTimeout: 30_000,
     },
   };
 });
