@@ -1,6 +1,6 @@
 # DB 명세
 
-현재 스키마를 설명하는 문서다. 기준은 Flyway 마이그레이션(`duri-api/src/main/resources/db/migration` V1~V7)이고, 스키마를 바꾸면 이 문서도 같이 고친다. 기획 단계의 데이터 모델(2차 테이블 포함)은 [spec.md 5장](spec.md#5-데이터-모델)에 있다.
+현재 스키마를 설명하는 문서다. 기준은 Flyway 마이그레이션(`duri-api/src/main/resources/db/migration` V1~V8)이고, 스키마를 바꾸면 이 문서도 같이 고친다. 기획 단계의 데이터 모델(2차 테이블 포함)은 [spec.md 5장](spec.md#5-데이터-모델)에 있다.
 
 ## 공통 규칙
 
@@ -10,7 +10,7 @@
 - **삭제**
   - 사용자 요청으로 지우는 것은 논리 삭제다(`deleted_at` 채움). 엔티티의 `@SQLRestriction("deleted_at IS NULL")`이 조회에서 뺀다.
   - `event_exception`은 논리 삭제를 쓰지 않는다. 회차 예외는 시리즈를 고칠 때 물리 삭제·재작성된다.
-  - 커플 해제 30일 뒤 정리 작업(`CoupleDataPurgeService`)은 그 커플의 일정·회차 예외·댓글·기념일을 **물리 삭제**한다.
+  - 커플 해제 30일 뒤 정리 작업(`CoupleDataPurgeService`)은 그 커플의 일정·회차 예외·댓글·기념일·위시 항목을 **물리 삭제**한다.
 - **낙관적 잠금:** `event.version`만 쓴다(JPA `@Version`). 다르면 409 `RESOURCE_CONFLICT`.
 - **스키마 변경:** Flyway 마이그레이션으로만 한다. `ddl-auto`는 쓰지 않는다.
 
@@ -27,6 +27,9 @@ erDiagram
     users ||--o{ event_comment : "user_id"
     couple ||--o{ anniversary : "couple_id"
     users ||--o{ anniversary : "created_by"
+    couple ||--o{ wish_item : "couple_id"
+    users ||--o{ wish_item : "created_by"
+    event ||--o{ wish_item : "event_id"
 
     users {
         BIGINT id PK
@@ -101,6 +104,17 @@ erDiagram
         DATE date
         BOOLEAN is_lunar
         BOOLEAN repeat_yearly
+    }
+    wish_item {
+        BIGINT id PK
+        BIGINT couple_id FK
+        BIGINT created_by FK
+        VARCHAR title
+        VARCHAR place
+        VARCHAR url
+        VARCHAR memo
+        BIGINT event_id FK
+        DATETIME done_at
     }
 ```
 
@@ -232,6 +246,25 @@ erDiagram
 - 자동 기념일(100일 단위·주년)과 생일은 저장하지 않는다. `couple.started_on`과 `users.birthday`로 조회할 때마다 계산한다(`AnniversaryCalculator`).
 - 음력 년·월·일·윤달은 저장하지 않는다. 양력 날짜에서 `LunarCalendars`(ICU4J)로 구한다.
 - 인덱스: `idx_anniversary_couple (couple_id)`
+
+### wish_item (V8) — 위시리스트 항목
+
+| 컬럼 | 타입 | NULL | 설명 |
+| --- | --- | --- | --- |
+| id | BIGINT | N | PK |
+| couple_id | BIGINT | N | FK couple |
+| created_by | BIGINT | N | FK users. 만든 사람(수정·삭제는 두 사람 모두 가능) |
+| title | VARCHAR(100) | N | |
+| place | VARCHAR(100) | Y | 장소 |
+| url | VARCHAR(500) | Y | 링크. `http://`·`https://`만 |
+| memo | VARCHAR(500) | Y | |
+| event_id | BIGINT | Y | "일정 잡기"로 만든 일정. FK event, `ON DELETE SET NULL` |
+| done_at | DATETIME(6) | Y | 다녀온 시각. NULL이면 아직 안 간 곳 |
+| created_at, updated_at, deleted_at | DATETIME(6) | | 논리 삭제 |
+
+- `event_id`의 일정이 논리 삭제됐거나 보는 사람에게 제목이 가려지는 일정(상대의 BUSY·PRIVATE)이면 응답에서 연결을 뺀다. 컬럼 값은 그대로 두고 조회할 때 판단한다(`WishService`).
+- 다시 "일정 잡기"를 하면 `event_id`가 새 일정으로 바뀐다. 이전 일정은 지우지 않는다.
+- 인덱스: `idx_wish_item_couple (couple_id)`
 
 ## Redis 키
 

@@ -108,7 +108,7 @@ sequenceDiagram
 ```
 
 - **해제** (`DELETE /couples/me`): `status=DISCONNECTED`, `disconnected_at` 기록. 두 사람에게 `COUPLE_DISCONNECTED`를 보내고, 프론트는 전체를 다시 불러온 뒤 `CoupleGuard`가 연결 화면으로 보낸다.
-- **정리** (`CoupleDataPurgeService`, 매일 04:00 UTC): 해제된 지 30일이 지난 커플의 회차 예외 → 댓글 → 일정 → 기념일 순으로 물리 삭제한다. 예외와 댓글이 일정을 참조하므로 먼저 지운다.
+- **정리** (`CoupleDataPurgeService`, 매일 04:00 UTC): 해제된 지 30일이 지난 커플의 위시 항목 → 회차 예외 → 댓글 → 일정 → 기념일 순으로 물리 삭제한다. 위시 항목·예외·댓글이 일정을 참조하므로 먼저 지운다.
 
 ## 3. 공개 범위 필터
 
@@ -189,15 +189,17 @@ sequenceDiagram
 ```
 
 - **커밋 후에만 보낸다.** 롤백된 변경은 알리지 않는다. Redis 발행이 실패해도 요청은 이미 성공했으므로 로그만 남긴다.
-- **받는 사람:** 일정·댓글·기념일·커플 메시지는 바꾼 사람 자신도 받는다(다른 기기·탭 갱신용). `PARTNER_UPDATED`만 상대에게만 간다. 상대의 비공개 일정 변경은 상대에게 가지 않는다. 다만 비공개에서 공개로, 또는 그 반대로 바뀌는 순간에는 상대도 받는다. 바쁨·비공개 일정의 댓글은 만든 사람만 받는다.
+- **받는 사람:** 일정·댓글·기념일·위시·커플 메시지는 바꾼 사람 자신도 받는다(다른 기기·탭 갱신용). `PARTNER_UPDATED`만 상대에게만 간다. 상대의 비공개 일정 변경은 상대에게 가지 않는다. 다만 비공개에서 공개로, 또는 그 반대로 바뀌는 순간에는 상대도 받는다. 바쁨·비공개 일정의 댓글은 만든 사람만 받는다.
 - **연결:** `RealtimeOutlet`이 로그인한 화면 전체에서 STOMP 연결 하나를 유지한다. CONNECT 헤더의 Bearer 토큰을 `StompAuthInterceptor`가 검증하고, 구독은 `/user/queue/changes`만 허락한다. 클라이언트 SEND는 받지 않는다.
 - **끊김:** 5초 뒤 다시 연결한다. 다시 연결되면 놓친 메시지가 있을 수 있어 모든 쿼리를 다시 불러온다. 서버가 ERROR 프레임을 보내면(토큰 만료 등) 다음 연결 전에 토큰을 갱신한다.
 
 | 메시지 | 프론트가 다시 불러오는 것 |
 | --- | --- |
-| `EVENT_CREATED/UPDATED/DELETED` | 일정 목록·상세 |
+| `EVENT_CREATED` | 일정 목록·상세 |
+| `EVENT_UPDATED/DELETED` | 일정 목록·상세, 위시리스트(연결된 일정의 날짜가 바뀌거나 없어질 수 있다) |
 | `COMMENT_CREATED/UPDATED/DELETED` | 그 일정의 댓글 |
 | `ANNIVERSARY_CHANGED` | 기념일 |
+| `WISH_CHANGED` | 위시리스트 |
 | `COUPLE_UPDATED`, `PARTNER_UPDATED` | 커플 정보(상대 닉네임·색·사귄 날), 기념일 |
 | `COUPLE_CONNECTED`, `COUPLE_DISCONNECTED` | 전체 |
 
@@ -233,3 +235,31 @@ sequenceDiagram
 - 반복 일정은 `exception_revision` 때문에 다른 회차만 바뀌어도 시리즈 버전이 오른다. 이때 지금 회차 내용이 그대로면 "이 회차 내용은 그대로"라고 안내한다.
 - 편집 중에 일정이 지워지면 404를 받고 "이 일정을 더는 찾을 수 없어요"와 캘린더로 가는 버튼을 보여 준다.
 - 관련 코드: `features/event/pages/EventFormPage.tsx`, `features/event/utils/eventChanges.ts`, `features/event/components/ConflictDialog.tsx`
+
+## 7. 위시 항목을 일정으로
+
+```mermaid
+sequenceDiagram
+    participant W as 위시 탭
+    participant F as 일정 작성 화면
+    participant S as WishService
+    participant E as EventService
+    participant DB as MySQL
+
+    W->>F: "일정 잡기" (/events/new?wish=ID)
+    F->>S: GET /wishes/{id}
+    S-->>F: 제목·장소·메모·링크
+    Note over F: 제목, 장소, 메모(메모 + 링크)를 채운다
+    F->>S: POST /wishes/{id}/event (일정 내용)
+    S->>E: insertEvent (같은 트랜잭션)
+    E->>DB: event 저장
+    S->>DB: wish_item.event_id = 새 일정
+    S-->>F: 만든 일정
+    Note over S: 커밋 후 EVENT_CREATED, WISH_CHANGED 전송
+    F->>W: 위시 탭으로 이동, 항목에 일정 날짜 표시
+```
+
+- **한 트랜잭션:** 일정 저장이 실패하면 연결도 하지 않는다. 일정 검증·공개 범위·실시간 알림은 `EventService.insertEvent`를 그대로 쓴다.
+- **연결 일정 보이기** (`WishService.isVisible`): 일정이 지워지지 않았고, 내 일정이거나 `SHARED`·`PUBLIC`일 때만 응답의 `event`에 담는다. 상대의 `BUSY`·`PRIVATE` 일정이면 위시 제목으로 일정 내용이 드러나므로 연결이 없는 것처럼 준다.
+- **다녀옴은 따로:** 일정을 잡아도 `done_at`은 그대로다. 다녀온 뒤 사용자가 체크한다(`PATCH /wishes/{id}/done`).
+- **다시 잡기:** 연결이 안 보이는 사람(일정이 지워졌거나 상대가 비공개로 잡음)에게는 "일정 잡기"가 다시 나오고, 저장하면 `event_id`가 새 일정으로 바뀐다.

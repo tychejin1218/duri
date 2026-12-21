@@ -125,6 +125,19 @@ public class OpenApiConfig {
   }
 
   /**
+   * 위시리스트 API 그룹
+   *
+   * @return GroupedOpenApi
+   */
+  @Bean
+  public GroupedOpenApi wishApi() {
+    return GroupedOpenApi.builder()
+        .group("위시리스트 API")
+        .pathsToMatch("/wishes/**")
+        .build();
+  }
+
+  /**
    * 댓글 API 그룹 (일정 아래 목록·작성과 댓글 수정·삭제)
    *
    * @return GroupedOpenApi

@@ -10,6 +10,7 @@ import EventDot from '@/features/event/components/EventDot';
 import ScopeDialog from '@/features/event/components/ScopeDialog';
 import SubPageHeader from '@/features/event/components/SubPageHeader';
 import { eventsQueryKey, useEvent } from '@/features/event/hooks/useEvents';
+import { wishesQueryKey } from '@/features/wish/hooks/useWishes';
 import { VISIBILITY_LABEL, type CalendarEvent, type EventScope } from '@/features/event/types/event';
 import { dayKey, eventTone } from '@/features/event/utils/calendar';
 import { describeRepeat, eventPath } from '@/features/event/utils/repeat';
@@ -54,6 +55,8 @@ const EventDetailPage = () => {
     mutationFn: (scope?: EventScope) => deleteEvent(id, { scope, occurrence: event?.occurrence }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: eventsQueryKey });
+      // 위시 항목에 연결된 일정이었으면 그 항목의 날짜도 없어진다
+      void queryClient.invalidateQueries({ queryKey: wishesQueryKey });
       void navigate(backToCalendar(event), { replace: true });
     },
   });

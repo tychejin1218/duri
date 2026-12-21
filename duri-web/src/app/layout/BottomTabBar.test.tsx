@@ -1,17 +1,19 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { useAuthStore } from '@/app/stores/useAuthStore';
 import { renderRoute } from '@/test/renderWithProviders';
 
 describe('BottomTabBar', () => {
   beforeEach(() => useAuthStore.getState().setAccessToken('token'));
 
-  it('탭 4개(홈, 캘린더, 기념일, 마이)를 보여준다', async () => {
+  it('탭 5개(홈, 캘린더, 기념일, 위시, 마이)를 보여준다', async () => {
     renderRoute('/');
     const nav = await screen.findByRole('navigation', { name: '주 메뉴' });
     expect(nav).toHaveTextContent('홈');
     expect(nav).toHaveTextContent('캘린더');
     expect(nav).toHaveTextContent('기념일');
+    expect(nav).toHaveTextContent('위시');
     expect(nav).toHaveTextContent('마이');
+    expect(within(nav).getAllByRole('link')).toHaveLength(5);
   });
 
   it('현재 경로의 탭을 활성화한다', async () => {

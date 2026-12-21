@@ -2,7 +2,16 @@ import { invalidationKeysOf, realtimeUrl } from './realtimeMessage';
 
 describe('invalidationKeysOf', () => {
   it('일정 메시지는 일정 목록·상세를 다시 불러온다', () => {
-    expect(invalidationKeysOf({ type: 'EVENT_UPDATED', eventId: 3, actorId: 1 })).toEqual([['events']]);
+    expect(invalidationKeysOf({ type: 'EVENT_CREATED', eventId: 3, actorId: 1 })).toEqual([['events']]);
+  });
+
+  it('일정 수정·삭제는 위시 목록(연결된 일정 날짜)도 다시 불러온다', () => {
+    expect(invalidationKeysOf({ type: 'EVENT_UPDATED', eventId: 3, actorId: 1 })).toEqual([['events'], ['wishes']]);
+    expect(invalidationKeysOf({ type: 'EVENT_DELETED', eventId: 3, actorId: 1 })).toEqual([['events'], ['wishes']]);
+  });
+
+  it('위시 메시지는 위시 목록을 다시 불러온다', () => {
+    expect(invalidationKeysOf({ type: 'WISH_CHANGED', actorId: 1 })).toEqual([['wishes']]);
   });
 
   it('댓글 메시지는 그 일정의 댓글만 다시 불러온다', () => {

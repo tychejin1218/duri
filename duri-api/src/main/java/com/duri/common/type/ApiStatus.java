@@ -15,7 +15,7 @@ import org.springframework.http.HttpStatus;
  * <ul>
  *   <li>성공은 {@code OK} 하나뿐이다.
  *   <li>도메인 접두 — {@code AUTH_*}, {@code USER_*}, {@code COUPLE_*}, {@code EVENT_*},
- *       {@code COMMENT_*}, {@code ANNIVERSARY_*}.
+ *       {@code COMMENT_*}, {@code ANNIVERSARY_*}, {@code WISH_*}.
  *   <li>공통 접두 — 도메인과 무관한 사유는 {@code VALIDATION_*}, {@code PERMISSION_*},
  *       {@code RESOURCE_*}, {@code SYSTEM_*}.
  *   <li>접미 — {@code *_NOT_FOUND}, {@code *_INVALID}, {@code *_DUPLICATED}, {@code *_FORBIDDEN},
@@ -73,6 +73,9 @@ public enum ApiStatus {
   // 기념일
   ANNIVERSARY_NOT_FOUND(HttpStatus.NOT_FOUND, "기념일을 찾을 수 없습니다."),
   ANNIVERSARY_RANGE_INVALID(HttpStatus.BAD_REQUEST, "조회 기간이 올바르지 않습니다. 최대 400일까지 조회할 수 있습니다."),
+
+  // 위시리스트
+  WISH_NOT_FOUND(HttpStatus.NOT_FOUND, "위시 항목을 찾을 수 없습니다."),
 
   // 시스템 (ExceptionAdvice 가 프레임워크 예외를 자동 매핑)
   SYSTEM_INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "내부 오류가 발생했습니다."),

@@ -13,6 +13,9 @@ import { dayKey } from '@/features/event/utils/calendar';
 import { changedFields } from '@/features/event/utils/eventChanges';
 import { eventToValues, newEventValues } from '@/features/event/utils/eventForm';
 import { calendarPathOf, eventPath, sameRepeat } from '@/features/event/utils/repeat';
+import { postWishEvent } from '@/features/wish/apis/wishApi';
+import { useWish, wishesQueryKey } from '@/features/wish/hooks/useWishes';
+import { wishEventDescription } from '@/features/wish/utils/wish';
 import { Button } from '@/shared/components/ui/button';
 import { API_STATUS } from '@/shared/constants/apiStatus';
 import { getErrorMessage, isApiError } from '@/shared/utils/apiError';
@@ -20,9 +23,15 @@ import { getErrorMessage, isApiError } from '@/shared/utils/apiError';
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-/** 일정 추가 (/events/new?date=YYYY-MM-DD&time=HH:mm, time 은 주·일 시간표 빈 칸에서) */
+/**
+ * 일정 추가 (/events/new?date=YYYY-MM-DD&time=HH:mm, time 은 주·일 시간표 빈 칸에서).
+ * 위시 탭의 "일정 잡기"는 ?wish=ID 로 들어온다. 위시 내용을 채워 주고, 저장하면 일정을 만들어 그 항목에 연결한다.
+ */
 export const EventCreatePage = () => {
   const [searchParams] = useSearchParams();
+  const rawWish = searchParams.get('wish');
+  const wishId = rawWish !== null && /^\d+$/.test(rawWish) ? Number(rawWish) : null;
+  const wish = useWish(wishId ?? Number.NaN, wishId !== null);
   const raw = searchParams.get('date') ?? '';
   const date = DATE_PATTERN.test(raw) ? raw : dayKey(new Date());
   const rawTime = searchParams.get('time') ?? '';
@@ -30,24 +39,31 @@ export const EventCreatePage = () => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const mutation = useMutation({
-    mutationFn: postEvent,
+    mutationFn: (input: EventInput) => (wishId === null ? postEvent(input) : postWishEvent(wishId, input)),
     meta: { skipErrorNotify: true },
     onSuccess: (created) => {
       void queryClient.invalidateQueries({ queryKey: eventsQueryKey });
-      void navigate(calendarPathOf(created), { replace: true });
+      if (wishId !== null) void queryClient.invalidateQueries({ queryKey: wishesQueryKey });
+      void navigate(wishId === null ? calendarPathOf(created) : '/wishes', { replace: true });
     },
   });
 
+  const blank = newEventValues(date, time);
+  const initial = wish.data ? { ...blank, title: wish.data.title, location: wish.data.place ?? '', description: wishEventDescription(wish.data) } : blank;
+
   return (
     <div className="flex flex-col gap-6">
-      <SubPageHeader title="일정 추가" backTo={`/calendar?date=${date}`} />
-      <EventForm
-        initial={newEventValues(date, time)}
-        canChangeVisibility
-        submitting={mutation.isPending}
-        errorMessage={mutation.isError ? getErrorMessage(mutation.error) : undefined}
-        onSubmit={(input) => mutation.mutate(input)}
-      />
+      <SubPageHeader title={wishId === null ? '일정 추가' : '일정 잡기'} backTo={wishId === null ? `/calendar?date=${date}` : '/wishes'} />
+      {wish.isError && <p className="text-sm text-muted">{getErrorMessage(wish.error)}</p>}
+      {(wishId === null || wish.data) && (
+        <EventForm
+          initial={initial}
+          canChangeVisibility
+          submitting={mutation.isPending}
+          errorMessage={mutation.isError ? getErrorMessage(mutation.error) : undefined}
+          onSubmit={(input) => mutation.mutate(input)}
+        />
+      )}
     </div>
   );
 };
@@ -86,6 +102,8 @@ export const EventEditPage = () => {
     meta: { skipErrorNotify: true },
     onSuccess: (updated, { scope }) => {
       void queryClient.invalidateQueries({ queryKey: eventsQueryKey });
+      // 위시 항목에 연결된 일정이면 그 항목의 날짜도 바뀐다
+      void queryClient.invalidateQueries({ queryKey: wishesQueryKey });
       // 이 일정만 바꿨으면 그 회차 상세로, 시리즈를 바꿨으면 그 날 캘린더로
       const target = !updated.repeat && !base?.repeat ? `/events/${id}` : scope === 'THIS' ? eventPath(updated) : calendarPathOf(updated);
       void navigate(target, { replace: true });

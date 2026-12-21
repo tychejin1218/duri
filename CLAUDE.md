@@ -26,12 +26,12 @@
   - `common/`: `advice/`(ExceptionAdvice), `exception/`(ApiException), `response/`(BaseResponse, ErrorResponse, PageResponse), `type/`(ApiStatus), `constants/`, `util/`(LunarCalendars), `controller/`(Health)
   - `config/`: `MainDataSourceConfig`(Writer/Reader 분리 + JPA + QueryDSL), `security/`, `web/`, `OpenApiConfig`
   - `domain/entity/`: 모든 JPA 엔티티 (`BaseAudit` 상속), `domain/repository/`: JPA Repository
-  - 기능 패키지 `auth/`, `user/`, `couple/`, `event/`, `anniversary/`, `comment/`, `holiday/` 안에 `controller/`, `service/`, `dto/`, 필요하면 `repository/`(QueryDSL)
+  - 기능 패키지 `auth/`, `user/`, `couple/`, `event/`, `anniversary/`, `comment/`, `holiday/`, `wish/` 안에 `controller/`, `service/`, `dto/`, 필요하면 `repository/`(QueryDSL)
 - 계층: Controller → Service → `{기능}/repository`(QueryDSL) / `domain/repository`(JPA) → MySQL
 - 조회 메서드는 `@Transactional(readOnly = true)`(Reader DB로 라우팅), 변경 메서드는 `@Transactional`
 - 성공 응답은 `BaseResponse.ok(data)` / `BaseResponse.ok()`. 페이지는 `PageResponse`
 - 예외는 `throw new ApiException(ApiStatus.XXX)`. HTTP 상태는 `ApiStatus`에만 둔다. 실패 응답은 `ErrorResponse`(`statusCode`, `message`, `method`, `path`, `timestamp`)
-- `ApiStatus` 이름은 FE와의 규약. 바꾸면 `duri-web/src/shared/constants/apiStatus.ts`도 바꾼다. 접두는 도메인(`AUTH_`, `USER_`, `COUPLE_`, `EVENT_`, `COMMENT_`, `ANNIVERSARY_`) 또는 공통(`VALIDATION_`, `PERMISSION_`, `RESOURCE_`, `SYSTEM_`)
+- `ApiStatus` 이름은 FE와의 규약. 바꾸면 `duri-web/src/shared/constants/apiStatus.ts`도 바꾼다. 접두는 도메인(`AUTH_`, `USER_`, `COUPLE_`, `EVENT_`, `COMMENT_`, `ANNIVERSARY_`, `WISH_`) 또는 공통(`VALIDATION_`, `PERMISSION_`, `RESOURCE_`, `SYSTEM_`)
 - DTO는 기능별 `XxxDto` 클래스 안의 중첩 record. 생성은 `of(...)`(요청), `from(entity)`(응답) 정적 팩토리로
 - 네이밍: Controller/Service `getXxx`, `getXxxList`, `insertXxx`, `updateXxx`, `deleteXxx` / Repository `selectXxx`, `selectXxxList`
 - 코드 스타일은 Google Java Style(Checkstyle) + PMD (`duri-api/config/`). 위반 0건이어야 한다. `System.out` 대신 `@Slf4j`
@@ -45,7 +45,7 @@
 
 ## 프론트엔드 규칙
 
-- 기능별 폴더: `src/features/{auth,couple,home,event,anniversary,comment,user}` (`user`는 마이 탭)
+- 기능별 폴더: `src/features/{auth,couple,home,event,anniversary,wish,comment,user}` (`user`는 마이 탭)
   - 앱 공통은 `src/app/`(router, layout, providers, stores), 재사용 코드는 `src/shared/`(apis, components/ui, lib, utils)
   - shadcn 컴포넌트는 `src/shared/components/ui/`에 둔다 (`components.json`)
 - API는 `shared/apis/instance.ts`로 상대 경로(`/api`) 호출. 개발 중에는 Vite 프록시가 백엔드(9091)로 넘긴다 (휴대폰 확인도 이 경로)

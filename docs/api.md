@@ -6,7 +6,7 @@
 
 1. 백엔드를 local 프로필로 띄운다(`cd duri-api && ./gradlew bootRun`).
 2. `http://localhost:9091/api/swagger-ui.html`을 연다. 원본 JSON은 `/api/api-docs/{그룹 이름}`이다.
-3. 오른쪽 위 그룹 선택에서 인증·사용자·커플·일정·댓글·기념일 중 하나를 고른다.
+3. 오른쪽 위 그룹 선택에서 인증·사용자·커플·일정·댓글·기념일·공휴일·위시리스트 중 하나를 고른다.
 4. 인증이 필요한 API는 **Authorize**에 액세스 토큰을 넣는다. 토큰은 개발용 로그인으로 받는다.
 
 ```bash
@@ -24,7 +24,7 @@ curl -s -X POST localhost:9091/api/auth/dev-login -H 'Content-Type: application/
 - **성공 응답:** `{ "statusCode": "OK", "message": "성공", "data": ... }`
 - **실패 응답:** `{ "statusCode": "EVENT_NOT_FOUND", "message": "...", "method": "GET", "path": "/api/events/9", "timestamp": "20261215120000" }`
 - `statusCode`는 서버 `ApiStatus` 이름이고 프론트(`shared/constants/apiStatus.ts`)와의 약속이다. 프론트는 HTTP 상태가 아니라 이 이름으로 분기한다.
-- **커플 필요:** 일정·댓글·기념일 API는 연결된 커플이 있어야 한다. 없으면 404 `COUPLE_NOT_FOUND`.
+- **커플 필요:** 일정·댓글·기념일·위시리스트 API는 연결된 커플이 있어야 한다. 없으면 404 `COUPLE_NOT_FOUND`.
 
 ## 엔드포인트
 
@@ -95,6 +95,18 @@ curl -s -X POST localhost:9091/api/auth/dev-login -H 'Content-Type: application/
 | --- | --- | --- | --- |
 | GET | /holidays?from=&to= | 기간 안의 한국 공휴일(`date`, `name`), 날짜순. 대체공휴일·선거일·임시공휴일 포함, 같은 날 둘이면 항목도 둘. 날짜 둘 다 포함, 최대 400일. 2014~2100년 밖의 해는 빈 목록 | 400 `VALIDATION_INVALID_REQUEST` |
 
+### 위시리스트 (`wish/`)
+
+| Method | Path | 설명 | 주요 오류 |
+| --- | --- | --- | --- |
+| GET | /wishes | 전체 목록. 가고 싶은 곳(최근에 추가한 순) 다음에 다녀온 곳(최근에 다녀온 순). `event`는 연결된 일정(`id`, `allDay`, `startAt`, `startDate`)이고, 없거나 지워졌거나 상대의 바쁨·비공개 일정이면 null | |
+| GET | /wishes/{id} | 항목 하나 | 404 `WISH_NOT_FOUND` |
+| POST | /wishes | 추가(`title`, `place`, `url`, `memo`). 빈 값은 null로 저장. `url`은 `http://`·`https://`만 | 400 `VALIDATION_*` |
+| PATCH | /wishes/{id} | 수정(두 사람 모두 가능) | 404 `WISH_NOT_FOUND` |
+| PATCH | /wishes/{id}/done | 다녀옴 체크·해제(`done`) | 404 `WISH_NOT_FOUND` |
+| DELETE | /wishes/{id} | 삭제(논리). 연결된 일정은 그대로 둔다 | 404 `WISH_NOT_FOUND` |
+| POST | /wishes/{id}/event | 일정을 만들고 항목에 연결. 요청·응답은 `POST /events`와 같다. 이미 연결된 일정이 있으면 새 일정으로 바뀐다 | 404 `WISH_NOT_FOUND`, 일정 생성 오류(`EVENT_*`) |
+
 ### 실시간 (WebSocket)
 
 | 항목 | 값 |
@@ -135,6 +147,7 @@ curl -s -X POST localhost:9091/api/auth/dev-login -H 'Content-Type: application/
 | `COMMENT_FORBIDDEN` | 403 | 상대 바쁨 일정의 댓글, 남의 댓글 수정·삭제 |
 | `ANNIVERSARY_NOT_FOUND` | 404 | 없는 기념일 |
 | `ANNIVERSARY_RANGE_INVALID` | 400 | 조회 기간이 400일 초과 |
+| `WISH_NOT_FOUND` | 404 | 없는 위시 항목(다른 커플의 항목 포함) |
 | `RESOURCE_CONFLICT` | 409 | `version`이 다름(동시 수정) |
 | `RESOURCE_DUPLICATED` | 409 | 중복 요청(공통) |
 | `RESOURCE_NOT_FOUND` | 404 | 없는 자원(공통) |

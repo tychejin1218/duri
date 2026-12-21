@@ -25,10 +25,10 @@
 | MVP | 일정 CRUD + 반복 | 종일/시간 일정, 장소·메모, 매일·매주·매월·매년 반복, 월·주·일 뷰 |
 | MVP | 기념일·D-day | 사귄 날 기준 100일 단위·주년 자동 계산, 서로의 생일, 직접 추가, 홈 D-day |
 | MVP | 공휴일 | 캘린더에 한국 공휴일·대체공휴일 표시 (3차에서 앞당김) |
+| MVP | 위시리스트 | 가고 싶은 곳을 모아두고 일정으로 전환 (2차에서 앞당김) |
 | MVP | 일정 댓글 + 실시간 | 일정별 댓글, 상대 변경이 새로고침 없이 반영 |
 | 2차 | 알림 | 기념일·일정 리마인더, "상대가 일정을 추가했어요" (웹 푸시) |
 | 2차 | 데이트 기록 | 지난 일정에 사진·한줄 후기 → 추억 타임라인 |
-| 2차 | 위시리스트 | 가고 싶은 곳을 모아두고 일정으로 전환 |
 | 2차 | 메모/할 일 | 함께 체크하는 체크리스트 |
 | 3차 | 외부 연동 | 구글 캘린더 가져오기 |
 | 3차 | 네이티브 앱 | React Native, 홈 화면 D-day 위젯 |
@@ -85,9 +85,9 @@ MySQL                    Redis
 | `event_exception` | id, event_id, original_start_at, cancelled, title, description, location, all_day, start_at, end_at, start_date, end_date | 반복 중 특정 회차만 수정·삭제. 공개 범위·반복 규칙은 시리즈 단위 |
 | `event_comment` | id, event_id, user_id, occurrence_start_at, content, created_at, updated_at, deleted_at | 반복 일정은 회차마다 따로 단다(occurrence_start_at = 회차의 원래 시작, 반복 아니면 NULL). 내용 최대 1000자 |
 | `anniversary` | id, couple_id, created_by, title, date, is_lunar, repeat_yearly | 직접 추가한 기념일(CUSTOM)만 저장. AUTO(100일 단위·주년)와 BIRTHDAY 는 조회할 때 계산. 음력이어도 `date`는 처음 날의 양력 날짜이고 `is_lunar`로 구분 |
+| `wish_item` | id, couple_id, created_by, title, place, url, memo, event_id, done_at, deleted_at | 커플 공유 위시 항목. `event_id`는 "일정 잡기"로 만든 일정(없으면 NULL), `done_at`은 다녀온 시각(안 갔으면 NULL) |
 | `reminder` (2차) | id, target_type, target_id, user_id, minutes_before | |
 | `date_log` (2차) | id, couple_id, event_id, memo, photo_urls, created_by | |
-| `wish_item` (2차) | id, couple_id, title, place, url, done_at | |
 
 인덱스: `event(couple_id, start_at)`, `event(owner_id, start_at)`, `couple_invite(code)` 유니크, `event_exception(event_id, original_start_at)` 유니크.
 
@@ -121,6 +121,10 @@ ACTIVE 커플 보장: MySQL은 부분 유니크 인덱스가 없으므로 생성
 | POST / GET·PATCH·DELETE | /anniversaries, /anniversaries/{id} | 직접 추가한 기념일 CRUD (두 사람 모두 가능) |
 | GET | /lunar/years/{year} | 그 음력 해의 달 목록(월·윤달·일수·1일의 양력 날짜). 음력 입력 화면용, 1900~2100년 |
 | GET | /holidays?from=&to= | 기간 안의 한국 공휴일(날짜, 이름). 날짜 둘 다 포함, 최대 400일 |
+| GET / POST | /wishes | 위시 목록(가고 싶은 곳, 다녀온 곳 순) / 추가 |
+| GET·PATCH·DELETE | /wishes/{id} | 위시 항목 조회·수정·삭제 (두 사람 모두 가능) |
+| PATCH | /wishes/{id}/done | 다녀옴 체크·해제 (`done`) |
+| POST | /wishes/{id}/event | 일정을 만들고 항목에 연결 (요청·응답은 `POST /events`와 같다) |
 
 WebSocket 메시지:
 
@@ -135,6 +139,7 @@ WebSocket 메시지:
 | EVENT_CREATED / UPDATED / DELETED | 일정 생성·수정(모든 범위)·삭제 | 만든 사람 + 상대(변경 전이나 후 공개 범위가 PRIVATE 가 아니면) |
 | COMMENT_CREATED / UPDATED / DELETED | 댓글 변경 (`commentId` 포함) | 일정이 SHARED·PUBLIC 이면 둘 다, BUSY·PRIVATE 면 만든 사람만 |
 | ANNIVERSARY_CHANGED | 직접 기념일 생성·수정·삭제 | 둘 다 |
+| WISH_CHANGED | 위시 항목 추가·수정·삭제·다녀옴 체크·일정 연결 | 둘 다 |
 | COUPLE_CONNECTED / UPDATED / DISCONNECTED | 초대 수락 / 사귄 날 수정 / 연결 해제 | 둘 다 |
 | PARTNER_UPDATED | 프로필(닉네임·생일·색) 수정 | 상대 |
 
@@ -262,6 +267,15 @@ WebSocket 메시지:
 
 **알림 (2차)**
 - `@Scheduled` + ShedLock, 또는 Redis Sorted Set 대기열. 채널은 웹 푸시·이메일.
+
+**위시리스트**
+- 가고 싶은 곳을 두 사람이 함께 쓰는 목록에 모아 둔다. 두 사람 모두 추가·수정·삭제·다녀옴 체크를 할 수 있다. 분류는 두지 않는다.
+- 입력: 제목(필수, 100자), 장소(100자), 링크(500자, `http://`·`https://`만), 메모(500자).
+- 목록은 "가고 싶은 곳"(안 간 곳, 최근에 추가한 순)과 "다녀온 곳"(최근에 다녀온 순, 접어 둔다) 둘로 나눈다. 체크를 풀면 다시 위로 간다.
+- 일정 잡기: 항목의 제목·장소·메모(메모 + 링크)가 채워진 일정 작성 화면을 연다. 저장하면 일정을 만들고 항목에 연결한다(한 트랜잭션). 연결된 항목은 "일정 잡기" 자리에 일정 날짜를 보여 주고, 누르면 일정 상세로 간다. 다녀옴은 자동으로 바뀌지 않고 직접 체크한다.
+- 연결 일정은 서버가 보는 사람 기준으로 거른다. 일정이 지워졌거나, 상대의 "바쁨"·"비공개" 일정이면 연결이 없는 것처럼 응답한다(제목이 드러나지 않게). 그 상태에서 다시 일정을 잡으면 새 일정으로 바뀐다.
+- 커플 연결 해제 후 유예가 끝나면 위시 항목도 함께 지운다.
+- 화면: 하단 "위시" 탭(기념일과 마이 사이).
 
 ## 8. 로드맵 (1인 기준 약 9주)
 

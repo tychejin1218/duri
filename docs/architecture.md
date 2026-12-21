@@ -84,6 +84,7 @@ flowchart TB
 | `comment/` | 일정 댓글 |
 | `anniversary/` | 기념일 조회(자동·생일·음력 계산 포함)와 직접 추가 기념일 CRUD, 음력 해 조회(`LunarController`) |
 | `holiday/` | 한국 공휴일 조회. `HolidayCalculator`가 음력·대체공휴일까지 계산하고, 선거일·임시공휴일만 `config/holiday/extra-holidays.yml`에서 읽는다(DB 없음) |
+| `wish/` | 위시리스트 CRUD, 다녀옴 체크, 위시 항목으로 일정 만들기(`EventService` 재사용) |
 | `realtime/` | 실시간 메시지 발행·중계 |
 
 일정 패키지는 클래스가 많아서 따로 적는다.
@@ -135,7 +136,7 @@ flowchart TB
     Connect["/couple/connect<br/>커플 연결 화면"]
     CG["CoupleGuard<br/>커플 없으면 /couple/connect"]
     Layout["AppLayout (하단 탭바)"]
-    Pages["/ 홈 · /calendar · /events/* · /anniversaries/* · /my/*"]
+    Pages["/ 홈 · /calendar · /events/* · /anniversaries/* · /wishes/* · /my/*"]
 
     RG --> RT --> Connect
     RT --> CG --> Layout --> Pages
@@ -143,7 +144,7 @@ flowchart TB
 
 ### 상태 관리
 
-- **서버 데이터:** TanStack Query. 쿼리 키는 기능별 훅에 있다(`eventsQueryKey`, `commentsQueryKey`, `anniversariesQueryKey`, `myCoupleQueryKey`, `meQueryKey`).
+- **서버 데이터:** TanStack Query. 쿼리 키는 기능별 훅에 있다(`eventsQueryKey`, `commentsQueryKey`, `anniversariesQueryKey`, `wishesQueryKey`, `myCoupleQueryKey`, `meQueryKey`).
 - **실시간 반영:** 메시지에는 데이터가 없다. 받으면 해당 쿼리를 invalidate해서 다시 불러온다.
 - **클라이언트 상태:** Zustand. 액세스 토큰은 메모리에만 두고, 새로고침하면 리프레시 쿠키로 다시 받는다.
 
@@ -158,6 +159,7 @@ flowchart TB
 | 댓글 | `comment/` | `features/comment/` (일정 상세 안의 댓글 영역) |
 | 기념일 | `anniversary/` | `features/anniversary/`, 홈·캘린더 표시 |
 | 공휴일 | `holiday/` | `features/event/`의 `useHolidays`(캘린더 전용) |
+| 위시리스트 | `wish/` | `features/wish/` (WishPage, WishFormPage), "일정 잡기"는 `features/event/pages/EventFormPage`의 `?wish=` |
 | 실시간 | `realtime/`, `config/websocket/` | `app/realtime/` |
 | 홈 | (일정·기념일·커플 API 조합) | `features/home/` |
 

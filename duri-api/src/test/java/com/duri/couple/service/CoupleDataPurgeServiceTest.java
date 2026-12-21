@@ -14,6 +14,8 @@ import com.duri.event.dto.EventDto;
 import com.duri.event.service.EventService;
 import com.duri.support.IntegrationTestSupport;
 import com.duri.support.TestUsers;
+import com.duri.wish.dto.WishDto;
+import com.duri.wish.service.WishService;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -44,6 +46,9 @@ class CoupleDataPurgeServiceTest extends IntegrationTestSupport {
   private CommentService commentService;
 
   @Autowired
+  private WishService wishService;
+
+  @Autowired
   private TestUsers testUsers;
 
   @Autowired
@@ -64,6 +69,12 @@ class CoupleDataPurgeServiceTest extends IntegrationTestSupport {
         CommentDto.CommentRequest.of("메모"));
     anniversaryService.insertAnniversary(second.getId(),
         new AnniversaryDto.UpsertRequest("기념일", LocalDate.of(2026, 5, 2), false, true));
+    // 일정에 연결된 위시 항목도 함께 지워지는지 본다
+    wishService.insertWishEvent(second.getId(),
+        wishService.insertWish(first.getId(),
+            new WishDto.UpsertRequest("가고 싶은 곳", null, null, null)).id(),
+        new EventDto.CreateRequest(EventVisibility.SHARED, "위시 일정", null, null, false, START,
+            START.plusSeconds(3600), null, null, "Asia/Seoul", null));
     return new long[] {coupleId, eventId, first.getId()};
   }
 
@@ -88,6 +99,12 @@ class CoupleDataPurgeServiceTest extends IntegrationTestSupport {
   private boolean commentExists(long[] fixture) {
     Integer count = jdbcTemplate.queryForObject(
         "SELECT COUNT(*) FROM event_comment WHERE event_id = ?", Integer.class, fixture[1]);
+    return count != null && count > 0;
+  }
+
+  private boolean wishExists(long[] fixture) {
+    Integer count = jdbcTemplate.queryForObject(
+        "SELECT COUNT(*) FROM wish_item WHERE couple_id = ?", Integer.class, fixture[0]);
     return count != null && count > 0;
   }
 
@@ -118,5 +135,8 @@ class CoupleDataPurgeServiceTest extends IntegrationTestSupport {
     assertThat(anniversaryExists(expired)).isFalse();
     assertThat(anniversaryExists(inGrace)).isTrue();
     assertThat(anniversaryExists(active)).isTrue();
+    assertThat(wishExists(expired)).isFalse();
+    assertThat(wishExists(inGrace)).isTrue();
+    assertThat(wishExists(active)).isTrue();
   }
 }

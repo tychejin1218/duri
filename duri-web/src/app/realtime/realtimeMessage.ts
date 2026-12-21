@@ -3,6 +3,7 @@ import { anniversariesQueryKey } from '@/features/anniversary/hooks/useAnniversa
 import { commentsQueryKey } from '@/features/comment/hooks/useComments';
 import { myCoupleQueryKey } from '@/features/couple/hooks/useMyCouple';
 import { eventsQueryKey } from '@/features/event/hooks/useEvents';
+import { wishesQueryKey } from '@/features/wish/hooks/useWishes';
 
 /** 서버 RealtimeType 과 이름을 맞춘다 (docs/spec.md "WebSocket 메시지") */
 export type RealtimeType =
@@ -13,6 +14,7 @@ export type RealtimeType =
   | 'COMMENT_UPDATED'
   | 'COMMENT_DELETED'
   | 'ANNIVERSARY_CHANGED'
+  | 'WISH_CHANGED'
   | 'COUPLE_CONNECTED'
   | 'COUPLE_UPDATED'
   | 'COUPLE_DISCONNECTED'
@@ -35,15 +37,19 @@ export const REALTIME_DESTINATION = '/user/queue/changes';
 export const invalidationKeysOf = (message: RealtimeMessage): QueryKey[] | null => {
   switch (message.type) {
     case 'EVENT_CREATED':
+      return [eventsQueryKey];
     case 'EVENT_UPDATED':
     case 'EVENT_DELETED':
-      return [eventsQueryKey];
+      // 위시 항목에 연결된 일정의 날짜·공개 범위가 바뀌거나 지워졌을 수 있다
+      return [eventsQueryKey, wishesQueryKey];
     case 'COMMENT_CREATED':
     case 'COMMENT_UPDATED':
     case 'COMMENT_DELETED':
       return [message.eventId == null ? commentsQueryKey : [...commentsQueryKey, message.eventId]];
     case 'ANNIVERSARY_CHANGED':
       return [anniversariesQueryKey];
+    case 'WISH_CHANGED':
+      return [wishesQueryKey];
     case 'COUPLE_UPDATED':
     case 'PARTNER_UPDATED':
       return [myCoupleQueryKey, anniversariesQueryKey];

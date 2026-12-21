@@ -14,6 +14,8 @@ import CalendarPage from '@/features/event/pages/CalendarPage';
 import EventDetailPage from '@/features/event/pages/EventDetailPage';
 import { EventCreatePage, EventEditPage } from '@/features/event/pages/EventFormPage';
 import HomePage from '@/features/home/pages/HomePage';
+import { WishCreatePage, WishEditPage } from '@/features/wish/pages/WishFormPage';
+import WishPage from '@/features/wish/pages/WishPage';
 import DevicesPage from '@/features/user/pages/DevicesPage';
 import MyPage from '@/features/user/pages/MyPage';
 import ProfileEditPage from '@/features/user/pages/ProfileEditPage';
@@ -48,6 +50,9 @@ export const routes: RouteObject[] = [
                   { path: '/anniversaries', element: <AnniversaryPage /> },
                   { path: '/anniversaries/new', element: <AnniversaryCreatePage /> },
                   { path: '/anniversaries/:id/edit', element: <AnniversaryEditPage /> },
+                  { path: '/wishes', element: <WishPage /> },
+                  { path: '/wishes/new', element: <WishCreatePage /> },
+                  { path: '/wishes/:id/edit', element: <WishEditPage /> },
                   { path: '/my', element: <MyPage /> },
                   { path: '/my/profile', element: <ProfileEditPage /> },
                   { path: '/my/settings', element: <SettingsPage /> },
