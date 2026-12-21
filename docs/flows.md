@@ -234,7 +234,7 @@ sequenceDiagram
 
 - 반복 일정은 `exception_revision` 때문에 다른 회차만 바뀌어도 시리즈 버전이 오른다. 이때 지금 회차 내용이 그대로면 "이 회차 내용은 그대로"라고 안내한다.
 - 편집 중에 일정이 지워지면 404를 받고 "이 일정을 더는 찾을 수 없어요"와 캘린더로 가는 버튼을 보여 준다.
-- 관련 코드: `features/event/pages/EventFormPage.tsx`, `features/event/utils/eventChanges.ts`, `features/event/components/ConflictDialog.tsx`
+- 관련 코드: `features/event/pages/EventEditPage.tsx`, `features/event/hooks/useEventEdit.ts`, `features/event/utils/eventChanges.ts`, `features/event/components/ConflictDialog.tsx`
 
 ## 7. 위시 항목을 일정으로
 

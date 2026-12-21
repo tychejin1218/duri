@@ -157,11 +157,11 @@ flowchart TB
 | 로그인·토큰 | `auth/`, `config/security/`, `config/jwt/` | `features/auth/`, `shared/apis/instance.ts`, `features/auth/components/RouteGuard` |
 | 내 정보·설정 | `user/` | `features/user/` (MyPage, ProfileEditPage, SettingsPage, DevicesPage) |
 | 커플 연결 | `couple/` | `features/couple/` (CoupleConnectPage, CoupleJoinPage, CoupleGuard) |
-| 일정·반복 | `event/` | `features/event/` (CalendarPage, EventDetailPage, EventFormPage) |
+| 일정·반복 | `event/` | `features/event/` (CalendarPage, EventDetailPage, EventCreatePage, EventEditPage. 작성·수정의 상태는 `hooks/useEventCreate`, `hooks/useEventEdit`) |
 | 댓글 | `comment/` | `features/comment/` (일정 상세 안의 댓글 영역) |
 | 기념일 | `anniversary/` | `features/anniversary/`, 홈·캘린더 표시 |
 | 공휴일 | `holiday/` | `features/event/`의 `useHolidays`(캘린더 전용) |
-| 위시리스트 | `wish/` | `features/wish/` (WishPage, WishFormPage), "일정 잡기"는 `features/event/pages/EventFormPage`의 `?wish=` |
+| 위시리스트 | `wish/` | `features/wish/` (WishPage, WishFormPage), "일정 잡기"는 `features/event/hooks/useEventCreate`의 `?wish=` |
 | 실시간 | `realtime/`, `config/websocket/` | `app/realtime/` |
 | 홈 | (일정·기념일·커플 API 조합) | `features/home/` |
 
