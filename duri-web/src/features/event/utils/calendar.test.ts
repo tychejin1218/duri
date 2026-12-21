@@ -1,5 +1,6 @@
 import type { CalendarEvent } from '@/features/event/types/event';
-import { dayKey, dayTones, eventDayKeys, gridRange, monthGrid } from '@/features/event/utils/calendar';
+import { dayTones, eventDayKeys, gridRange, monthGrid } from '@/features/event/utils/calendar';
+import { dayKey } from '@/shared/utils/date';
 
 const base: CalendarEvent = {
   id: 1,

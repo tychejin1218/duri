@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronLeft } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { anniversariesQueryKey } from '@/features/anniversary/hooks/useAnniversaries';
 import { myCoupleQueryKey, useMyCouple } from '@/features/couple/hooks/useMyCouple';
 import type { Partner } from '@/features/couple/types/couple';
@@ -14,6 +14,7 @@ import { API_STATUS } from '@/shared/constants/apiStatus';
 import { COLOR_PALETTE, colorTopic, isSameColor, resolveColors } from '@/shared/constants/colors';
 import { getErrorMessage, isApiError } from '@/shared/utils/apiError';
 import { deviceTimezone, timezoneLabel, timezoneOptions } from '@/shared/utils/timezone';
+import SubPageHeader from '@/shared/components/SubPageHeader';
 
 interface SettingsFormProps {
   me: User;
@@ -150,12 +151,7 @@ const SettingsPage = () => {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex h-14 items-center gap-2">
-        <Link to="/my" aria-label="뒤로" className="-ml-2 flex size-11 items-center justify-center">
-          <ChevronLeft size={24} strokeWidth={1.7} aria-hidden />
-        </Link>
-        <h1 className="text-xl font-bold">설정</h1>
-      </header>
+      <SubPageHeader title="설정" backTo="/my" />
       {me ? <SettingsForm me={me} partner={couple?.partner ?? null} /> : <p className="text-sm text-muted">불러오는 중</p>}
     </div>
   );

@@ -1,12 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, Plus } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { patchWishDone } from '@/features/wish/apis/wishApi';
 import WishListItem from '@/features/wish/components/WishListItem';
 import { useWishes, wishesQueryKey } from '@/features/wish/hooks/useWishes';
 import type { Wish } from '@/features/wish/types/wish';
 import EmptyState from '@/shared/components/EmptyState';
+import FloatingAddLink from '@/shared/components/FloatingAddLink';
 import PageHeader from '@/shared/components/PageHeader';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
@@ -79,13 +79,7 @@ const WishPage = () => {
         )
       )}
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom)+16px)] z-10 mx-auto flex max-w-[480px] justify-end px-6">
-        <Button asChild size="icon" className="pointer-events-auto size-14 rounded-full">
-          <Link to="/wishes/new" aria-label="위시 추가">
-            <Plus size={24} strokeWidth={1.8} aria-hidden />
-          </Link>
-        </Button>
-      </div>
+      <FloatingAddLink to="/wishes/new" label="위시 추가" />
     </div>
   );
 };

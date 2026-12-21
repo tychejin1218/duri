@@ -1,21 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import SubPageHeader from '@/features/event/components/SubPageHeader';
+import SubPageHeader from '@/shared/components/SubPageHeader';
 import { deleteWish, patchWish, postWish } from '@/features/wish/apis/wishApi';
 import { useWish, wishesQueryKey } from '@/features/wish/hooks/useWishes';
 import type { WishInput } from '@/features/wish/types/wish';
 import { isValidWishUrl } from '@/features/wish/utils/wish';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/shared/components/ui/alert-dialog';
+import ConfirmDialog from '@/shared/components/ConfirmDialog';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
@@ -143,19 +134,13 @@ export const WishEditPage = () => {
             errorMessage={update.isError ? getErrorMessage(update.error) : undefined}
             onSubmit={(input) => update.mutate(input)}
           />
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="outline">삭제</Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogTitle>위시 항목을 삭제할까요?</AlertDialogTitle>
-              <AlertDialogDescription>두 사람 모두의 위시리스트에서 사라져요. 이미 잡은 일정은 그대로 남아요.</AlertDialogDescription>
-              <AlertDialogFooter>
-                <AlertDialogCancel>취소</AlertDialogCancel>
-                <AlertDialogAction onClick={() => remove.mutate()}>삭제</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          <ConfirmDialog
+            trigger={<Button variant="outline">삭제</Button>}
+            title="위시 항목을 삭제할까요?"
+            description="두 사람 모두의 위시리스트에서 사라져요. 이미 잡은 일정은 그대로 남아요."
+            confirmLabel="삭제"
+            onConfirm={() => remove.mutate()}
+          />
           {remove.isError && (
             <p role="alert" className="text-sm text-partner">
               {getErrorMessage(remove.error)}

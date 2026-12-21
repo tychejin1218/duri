@@ -6,8 +6,9 @@ import AnniversaryListItem from '@/features/anniversary/components/AnniversaryLi
 import { useUpcomingAnniversaries } from '@/features/anniversary/hooks/useAnniversaries';
 import EventListItem from '@/features/event/components/EventListItem';
 import { useEvents } from '@/features/event/hooks/useEvents';
-import { dayKey, groupByDay } from '@/features/event/utils/calendar';
+import { groupByDay } from '@/features/event/utils/calendar';
 import EmptyState from '@/shared/components/EmptyState';
+import { dayKey } from '@/shared/utils/date';
 
 /** 오늘(브라우저 타임존) 걸친 일정 */
 const useTodayEvents = () => {

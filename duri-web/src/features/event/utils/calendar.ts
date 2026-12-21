@@ -13,12 +13,7 @@ import {
   startOfWeek,
 } from 'date-fns';
 import type { CalendarEvent } from '@/features/event/types/event';
-
-/** 날짜 키 YYYY-MM-DD (브라우저 타임존) */
-export const dayKey = (date: Date) => format(date, 'yyyy-MM-dd');
-
-/** YYYY-MM-DD → 그 날 0시 (브라우저 타임존) */
-export const parseDayKey = (key: string) => parseISO(key);
+import { dayKey, WEEKDAYS } from '@/shared/utils/date';
 
 /** 월간 그리드: 그 달 1일이 있는 주의 일요일부터 6주(42일) */
 export const monthGrid = (month: Date): Date[] => {
@@ -88,10 +83,8 @@ export const CALENDAR_VIEWS: CalendarView[] = ['month', 'week', 'day'];
 
 export const isCalendarView = (value: string | null): value is CalendarView => CALENDAR_VIEWS.includes(value as CalendarView);
 
-const WEEKDAY_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
-
 /** 요일 한 글자 */
-export const weekdayLabel = (date: Date) => WEEKDAY_LABEL[date.getDay()];
+export const weekdayLabel = (date: Date) => WEEKDAYS[date.getDay()];
 
 /** 그 날이 있는 주 (일요일 시작 7일) */
 export const weekDays = (date: Date): Date[] => {

@@ -5,16 +5,7 @@ import { deleteComment, patchComment } from '@/features/comment/apis/commentApi'
 import { commentsQueryKey } from '@/features/comment/hooks/useComments';
 import { COMMENT_MAX, type EventComment } from '@/features/comment/types/comment';
 import EventDot from '@/features/event/components/EventDot';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/shared/components/ui/alert-dialog';
+import ConfirmDialog from '@/shared/components/ConfirmDialog';
 import { Button } from '@/shared/components/ui/button';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { getErrorMessage } from '@/shared/utils/apiError';
@@ -75,21 +66,17 @@ const CommentItem = ({ comment, authorName }: CommentItemProps) => {
           <Button variant="ghost" size="sm" className="h-11 px-3 text-muted" onClick={() => setEditing(true)}>
             수정
           </Button>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
+          <ConfirmDialog
+            trigger={
               <Button variant="ghost" size="sm" className="h-11 px-3 text-muted">
                 삭제
               </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogTitle>댓글을 삭제할까요?</AlertDialogTitle>
-              <AlertDialogDescription>삭제한 댓글은 되돌릴 수 없어요.</AlertDialogDescription>
-              <AlertDialogFooter>
-                <AlertDialogCancel>취소</AlertDialogCancel>
-                <AlertDialogAction onClick={() => remove.mutate()}>삭제</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+            }
+            title="댓글을 삭제할까요?"
+            description="삭제한 댓글은 되돌릴 수 없어요."
+            confirmLabel="삭제"
+            onConfirm={() => remove.mutate()}
+          />
         </div>
       )}
       {error && (

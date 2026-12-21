@@ -1,6 +1,7 @@
 import { format, isToday } from 'date-fns';
-import { dayKey, weekdayLabel } from '@/features/event/utils/calendar';
+import { weekdayLabel } from '@/features/event/utils/calendar';
 import { cn } from '@/shared/lib/utils';
+import { dayKey } from '@/shared/utils/date';
 
 interface WeekHeaderProps {
   days: Date[];

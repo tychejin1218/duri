@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import CalendarDateField from '@/features/anniversary/components/CalendarDateField';
 import { anniversariesQueryKey } from '@/features/anniversary/hooks/useAnniversaries';
 import { patchMe } from '@/features/user/apis/userApi';
@@ -12,6 +11,7 @@ import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
 import { getErrorMessage } from '@/shared/utils/apiError';
 import { todayIsoDate } from '@/shared/utils/date';
+import SubPageHeader from '@/shared/components/SubPageHeader';
 
 const NICKNAME_MAX = 20;
 
@@ -71,12 +71,7 @@ const ProfileEditPage = () => {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex h-14 items-center gap-2">
-        <Link to="/my" aria-label="뒤로" className="-ml-2 flex size-11 items-center justify-center">
-          <ChevronLeft size={24} strokeWidth={1.7} aria-hidden />
-        </Link>
-        <h1 className="text-xl font-bold">프로필 수정</h1>
-      </header>
+      <SubPageHeader title="프로필 수정" backTo="/my" />
       {me ? <ProfileForm me={me} /> : <p className="text-sm text-muted">불러오는 중</p>}
     </div>
   );

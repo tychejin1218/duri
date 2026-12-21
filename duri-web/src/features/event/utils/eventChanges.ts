@@ -1,7 +1,7 @@
 import { format } from 'date-fns';
 import { VISIBILITY_LABEL, type CalendarEvent } from '@/features/event/types/event';
-import { dayKey } from '@/features/event/utils/calendar';
 import { describeRepeat, sameRepeat } from '@/features/event/utils/repeat';
+import { dayKey } from '@/shared/utils/date';
 
 export interface FieldChange {
   /** 항목 이름 (제목, 시간 ...) */

@@ -4,10 +4,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import EventDot from '@/features/event/components/EventDot';
 import { TONE_TINT } from '@/features/event/components/tone';
 import type { CalendarEvent } from '@/features/event/types/event';
-import { dayKey, eventTone, formatEventTime } from '@/features/event/utils/calendar';
+import { eventTone, formatEventTime } from '@/features/event/utils/calendar';
 import { eventPath } from '@/features/event/utils/repeat';
 import { DAY_MINUTES, layoutDay } from '@/features/event/utils/timeline';
 import { cn } from '@/shared/lib/utils';
+import { dayKey } from '@/shared/utils/date';
 
 /** 1시간 높이 (px) */
 export const HOUR_HEIGHT = 48;

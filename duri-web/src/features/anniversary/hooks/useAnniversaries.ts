@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { addDays } from 'date-fns';
 import { getAnniversaries, getAnniversary } from '@/features/anniversary/apis/anniversaryApi';
-import { dayKey } from '@/features/event/utils/calendar';
+import { dayKey } from '@/shared/utils/date';
 
 /** 기념일 쿼리 키. 기념일·사귄 날·생일이 바뀌면 전체를 invalidate 한다 */
 export const anniversariesQueryKey = ['anniversaries'] as const;

@@ -1,7 +1,7 @@
 import { addDays, format, isValid, startOfMonth } from 'date-fns';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useCalendarViewStore } from '@/app/stores/useCalendarViewStore';
 import AnniversaryListItem from '@/features/anniversary/components/AnniversaryListItem';
 import { useAnniversaries } from '@/features/anniversary/hooks/useAnniversaries';
@@ -13,20 +13,11 @@ import ViewSwitcher from '@/features/event/components/ViewSwitcher';
 import WeekHeader from '@/features/event/components/WeekHeader';
 import { useHolidays } from '@/features/event/hooks/useHolidays';
 import { useEvents } from '@/features/event/hooks/useEvents';
-import {
-  dayKey,
-  groupByDay,
-  isCalendarView,
-  parseDayKey,
-  shiftDate,
-  viewRange,
-  viewTitle,
-  weekDays,
-  weekdayLabel,
-  type CalendarView,
-} from '@/features/event/utils/calendar';
+import { groupByDay, isCalendarView, shiftDate, viewRange, viewTitle, weekDays, weekdayLabel, type CalendarView } from '@/features/event/utils/calendar';
 import EmptyState from '@/shared/components/EmptyState';
 import { Button } from '@/shared/components/ui/button';
+import { dayKey, parseDayKey } from '@/shared/utils/date';
+import FloatingAddLink from '@/shared/components/FloatingAddLink';
 
 const PERIOD_LABEL: Record<CalendarView, string> = { month: '달', week: '주', day: '날' };
 
@@ -152,13 +143,7 @@ const CalendarPage = () => {
         </>
       )}
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom)+16px)] z-10 mx-auto flex max-w-[480px] justify-end px-6">
-        <Button asChild size="icon" className="pointer-events-auto size-14 rounded-full">
-          <Link to={`/events/new?date=${selectedKey}`} aria-label="일정 추가">
-            <Plus size={24} strokeWidth={1.8} aria-hidden />
-          </Link>
-        </Button>
-      </div>
+      <FloatingAddLink to={`/events/new?date=${selectedKey}`} label="일정 추가" />
     </div>
   );
 };

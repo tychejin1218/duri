@@ -122,7 +122,9 @@ React 19, TypeScript, Vite 7, PWA, Tailwind 4 + shadcn/ui.
 | `src/app/providers/` | TanStack Query 클라이언트 |
 | `src/features/{기능}/` | `apis/`(API 함수), `hooks/`(쿼리 훅), `pages/`, `components/`, `types/`, `utils/` |
 | `src/shared/apis/instance.ts` | axios 인스턴스: 토큰 붙이기, 401이면 한 번만 갱신 후 재시도 |
+| `src/shared/components/` | 여러 기능이 함께 쓰는 화면 조각: `PageHeader`(탭 화면 제목), `SubPageHeader`(뒤로 가기가 있는 제목), `ConfirmDialog`(삭제·해제·로그아웃 확인 창), `FloatingAddLink`(우하단 추가 버튼), `EmptyState`, `Avatar` |
 | `src/shared/components/ui/` | shadcn 컴포넌트 |
+| `src/shared/utils/` | 기능과 무관한 도우미: `date.ts`(날짜 키 `dayKey`, 요일 이름, 날짜 표시), `apiError.ts`, `timezone.ts` |
 | `src/shared/constants/` | `apiStatus.ts`(서버 `ApiStatus`와 이름 맞춤), `colors.ts`(팔레트) |
 | `src/test/` | msw 핸들러, 렌더 도우미 |
 

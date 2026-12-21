@@ -1,7 +1,7 @@
 import { addHours, format } from 'date-fns';
 import type { CalendarEvent, EventInput, EventVisibility, RepeatFrequency } from '@/features/event/types/event';
-import { dayKey } from '@/features/event/utils/calendar';
 import { deviceTimezone } from '@/shared/utils/timezone';
+import { dayKey } from '@/shared/utils/date';
 
 /** 폼 값. 날짜·시간은 브라우저 타임존 기준 문자열 */
 export interface EventFormValues {

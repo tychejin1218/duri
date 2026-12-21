@@ -48,6 +48,7 @@
 - 기능별 폴더: `src/features/{auth,couple,home,event,anniversary,wish,comment,user}` (`user`는 마이 탭)
   - 앱 공통은 `src/app/`(router, layout, providers, stores), 재사용 코드는 `src/shared/`(apis, components/ui, lib, utils)
   - shadcn 컴포넌트는 `src/shared/components/ui/`에 둔다 (`components.json`)
+  - 기능 둘 이상이 쓰는 화면 조각·도우미는 `src/shared/`에 둔다. 확인 창은 `ConfirmDialog`, 하위 화면 제목은 `SubPageHeader`, 우하단 추가 버튼은 `FloatingAddLink`, 날짜 키와 요일은 `shared/utils/date.ts`를 쓴다
 - API는 `shared/apis/instance.ts`로 상대 경로(`/api`) 호출. 개발 중에는 Vite 프록시가 백엔드(9091)로 넘긴다 (휴대폰 확인도 이 경로)
 - 성공 응답은 `ApiResponse<T>`(`statusCode`, `message`, `data`)라서 API 함수에서 `data`만 꺼내 돌려준다. 오류 코드 분기는 `shared/constants/apiStatus.ts`
 - 디자인 토큰은 `src/index.css`의 `@theme` (`bg-bg`, `text-ink`, `text-muted`, `border-line`, `bg-subtle`, `text-me`, `text-partner`, `rounded-card`, `rounded-control`)

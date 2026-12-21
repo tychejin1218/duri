@@ -1,9 +1,10 @@
 import { Cake, CalendarHeart, Flag, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { AnniversaryOccurrence, AnniversaryType } from '@/features/anniversary/types/anniversary';
-import { formatAnniversaryDate, formatDaysLeft } from '@/features/anniversary/utils/anniversary';
+import { formatDaysLeft } from '@/features/anniversary/utils/anniversary';
 import { formatLunar } from '@/features/anniversary/utils/lunar';
 import { cn } from '@/shared/lib/utils';
+import { formatMonthDay } from '@/shared/utils/date';
 
 const TYPE_ICON: Record<AnniversaryType, LucideIcon> = {
   AUTO: Flag,
@@ -21,7 +22,7 @@ interface AnniversaryListItemProps {
 const AnniversaryListItem = ({ occurrence, showDate = true }: AnniversaryListItemProps) => {
   const Icon = TYPE_ICON[occurrence.type];
   const isToday = occurrence.daysLeft === 0;
-  const dateText = [showDate && formatAnniversaryDate(occurrence.date), occurrence.lunarDate && formatLunar(occurrence.lunarDate)].filter(Boolean).join(' · ');
+  const dateText = [showDate && formatMonthDay(occurrence.date), occurrence.lunarDate && formatLunar(occurrence.lunarDate)].filter(Boolean).join(' · ');
   const content = (
     <>
       <Icon size={20} strokeWidth={1.7} className="shrink-0 text-muted" aria-hidden />

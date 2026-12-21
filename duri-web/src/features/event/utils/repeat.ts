@@ -1,8 +1,6 @@
 import { format, parseISO } from 'date-fns';
 import type { CalendarEvent, EventRepeat, RepeatFrequency } from '@/features/event/types/event';
-import { dayKey } from '@/features/event/utils/calendar';
-
-const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토'];
+import { WEEKDAYS, dayKey } from '@/shared/utils/date';
 
 export const REPEAT_LABEL: Record<RepeatFrequency, string> = {
   DAILY: '매일',
@@ -16,7 +14,7 @@ export const describeRepeat = (repeat: EventRepeat, startDate: string) => {
   const date = parseISO(startDate);
   const base = {
     DAILY: '매일',
-    WEEKLY: `매주 ${WEEKDAY[date.getDay()]}요일`,
+    WEEKLY: `매주 ${WEEKDAYS[date.getDay()]}요일`,
     MONTHLY: `매월 ${date.getDate()}일`,
     YEARLY: `매년 ${format(date, 'M월 d일')}`,
   }[repeat.frequency];

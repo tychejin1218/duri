@@ -1,9 +1,9 @@
-import { Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import AnniversaryListItem from '@/features/anniversary/components/AnniversaryListItem';
 import { useUpcomingAnniversaries } from '@/features/anniversary/hooks/useAnniversaries';
 import { useMyCouple } from '@/features/couple/hooks/useMyCouple';
 import EmptyState from '@/shared/components/EmptyState';
+import FloatingAddLink from '@/shared/components/FloatingAddLink';
 import PageHeader from '@/shared/components/PageHeader';
 import { Button } from '@/shared/components/ui/button';
 
@@ -45,13 +45,7 @@ const AnniversaryPage = () => {
         occurrences && <EmptyState message="1년 안에 다가오는 기념일이 없어요." />
       )}
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom)+16px)] z-10 mx-auto flex max-w-[480px] justify-end px-6">
-        <Button asChild size="icon" className="pointer-events-auto size-14 rounded-full">
-          <Link to="/anniversaries/new" aria-label="기념일 추가">
-            <Plus size={24} strokeWidth={1.8} aria-hidden />
-          </Link>
-        </Button>
-      </div>
+      <FloatingAddLink to="/anniversaries/new" label="기념일 추가" />
     </div>
   );
 };

@@ -3,9 +3,10 @@ import type { AnniversaryOccurrence } from '@/features/anniversary/types/anniver
 import EventDot from '@/features/event/components/EventDot';
 import { TONE_TINT } from '@/features/event/components/tone';
 import type { CalendarEvent } from '@/features/event/types/event';
-import { dayKey, eventDayKeys, eventTone } from '@/features/event/utils/calendar';
+import { eventDayKeys, eventTone } from '@/features/event/utils/calendar';
 import { eventPath } from '@/features/event/utils/repeat';
 import { cn } from '@/shared/lib/utils';
+import { dayKey } from '@/shared/utils/date';
 
 interface AllDayRowProps {
   days: Date[];

@@ -8,24 +8,16 @@ import { useMyCouple } from '@/features/couple/hooks/useMyCouple';
 import { deleteEvent } from '@/features/event/apis/eventApi';
 import EventDot from '@/features/event/components/EventDot';
 import ScopeDialog from '@/features/event/components/ScopeDialog';
-import SubPageHeader from '@/features/event/components/SubPageHeader';
+import SubPageHeader from '@/shared/components/SubPageHeader';
 import { eventsQueryKey, useEvent } from '@/features/event/hooks/useEvents';
 import { wishesQueryKey } from '@/features/wish/hooks/useWishes';
 import { VISIBILITY_LABEL, type CalendarEvent, type EventScope } from '@/features/event/types/event';
-import { dayKey, eventTone } from '@/features/event/utils/calendar';
+import { eventTone } from '@/features/event/utils/calendar';
 import { describeRepeat, eventPath } from '@/features/event/utils/repeat';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/shared/components/ui/alert-dialog';
+import ConfirmDialog from '@/shared/components/ConfirmDialog';
 import { Button } from '@/shared/components/ui/button';
 import { getErrorMessage } from '@/shared/utils/apiError';
+import { dayKey } from '@/shared/utils/date';
 
 /** 상세 화면 날짜·시간 문구 */
 const formatWhen = (event: CalendarEvent) => {
@@ -148,23 +140,17 @@ const EventDetailPage = () => {
               />
             </>
           ) : (
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
+            <ConfirmDialog
+              trigger={
                 <Button variant="outline" className="flex-1">
                   삭제
                 </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogTitle>일정을 삭제할까요?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  {event.visibility === 'SHARED' ? '우리 일정이라 두 사람 모두의 캘린더에서 사라져요.' : '삭제한 일정은 되돌릴 수 없어요.'}
-                </AlertDialogDescription>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>취소</AlertDialogCancel>
-                  <AlertDialogAction onClick={() => remove.mutate()}>삭제</AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+              }
+              title="일정을 삭제할까요?"
+              description={event.visibility === 'SHARED' ? '우리 일정이라 두 사람 모두의 캘린더에서 사라져요.' : '삭제한 일정은 되돌릴 수 없어요.'}
+              confirmLabel="삭제"
+              onConfirm={() => remove.mutate()}
+            />
           )}
         </div>
       )}

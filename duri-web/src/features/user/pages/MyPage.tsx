@@ -13,16 +13,7 @@ import type { AuthProvider } from '@/features/user/types/user';
 import Avatar from '@/shared/components/Avatar';
 import EmptyState from '@/shared/components/EmptyState';
 import PageHeader from '@/shared/components/PageHeader';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/shared/components/ui/alert-dialog';
+import ConfirmDialog from '@/shared/components/ConfirmDialog';
 import { Button } from '@/shared/components/ui/button';
 import { formatKoreanDate } from '@/shared/utils/date';
 import { deviceTimezone } from '@/shared/utils/timezone';
@@ -126,23 +117,17 @@ const MyPage = () => {
             </div>
           )}
 
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
+          <ConfirmDialog
+            trigger={
               <Button variant="outline" size="sm">
                 연결 해제
               </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogTitle>연결을 해제할까요?</AlertDialogTitle>
-              <AlertDialogDescription>
-                30일 안에 {couple.partner.nickname}님과 다시 연결하면 지금 기록이 그대로 돌아와요. 30일이 지나면 함께 쓴 기록이 삭제돼요.
-              </AlertDialogDescription>
-              <AlertDialogFooter>
-                <AlertDialogCancel>취소</AlertDialogCancel>
-                <AlertDialogAction onClick={() => disconnect.mutate()}>해제</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+            }
+            title="연결을 해제할까요?"
+            description={`30일 안에 ${couple.partner.nickname}님과 다시 연결하면 지금 기록이 그대로 돌아와요. 30일이 지나면 함께 쓴 기록이 삭제돼요.`}
+            confirmLabel="해제"
+            onConfirm={() => disconnect.mutate()}
+          />
         </section>
       )}
 

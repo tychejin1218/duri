@@ -5,23 +5,14 @@ import { deleteAnniversary, patchAnniversary, postAnniversary } from '@/features
 import CalendarDateField from '@/features/anniversary/components/CalendarDateField';
 import { anniversariesQueryKey, useAnniversary } from '@/features/anniversary/hooks/useAnniversaries';
 import type { AnniversaryInput } from '@/features/anniversary/types/anniversary';
-import SubPageHeader from '@/features/event/components/SubPageHeader';
-import { dayKey } from '@/features/event/utils/calendar';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/shared/components/ui/alert-dialog';
+import SubPageHeader from '@/shared/components/SubPageHeader';
+import ConfirmDialog from '@/shared/components/ConfirmDialog';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
 import { Switch } from '@/shared/components/ui/switch';
 import { getErrorMessage } from '@/shared/utils/apiError';
+import { dayKey } from '@/shared/utils/date';
 
 const TITLE_MAX = 50;
 
@@ -136,19 +127,13 @@ export const AnniversaryEditPage = () => {
             errorMessage={update.isError ? getErrorMessage(update.error) : undefined}
             onSubmit={(input) => update.mutate(input)}
           />
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="outline">삭제</Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogTitle>기념일을 삭제할까요?</AlertDialogTitle>
-              <AlertDialogDescription>두 사람 모두의 기념일 목록에서 사라져요.</AlertDialogDescription>
-              <AlertDialogFooter>
-                <AlertDialogCancel>취소</AlertDialogCancel>
-                <AlertDialogAction onClick={() => remove.mutate()}>삭제</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          <ConfirmDialog
+            trigger={<Button variant="outline">삭제</Button>}
+            title="기념일을 삭제할까요?"
+            description="두 사람 모두의 기념일 목록에서 사라져요."
+            confirmLabel="삭제"
+            onConfirm={() => remove.mutate()}
+          />
           {remove.isError && (
             <p role="alert" className="text-sm text-partner">
               {getErrorMessage(remove.error)}

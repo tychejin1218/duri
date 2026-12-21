@@ -1,22 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, Laptop, Smartphone } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Laptop, Smartphone } from 'lucide-react';
 import { deleteOtherSessions, deleteSession, type AuthSession } from '@/features/auth/apis/authApi';
 import { sessionsQueryKey, useSessions } from '@/features/auth/hooks/useSessions';
 import EmptyState from '@/shared/components/EmptyState';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/shared/components/ui/alert-dialog';
+import ConfirmDialog from '@/shared/components/ConfirmDialog';
 import { Button } from '@/shared/components/ui/button';
 import { loginDateLabel, lastUsedLabel } from '@/features/user/utils/sessionTime';
 import { getErrorMessage } from '@/shared/utils/apiError';
+import SubPageHeader from '@/shared/components/SubPageHeader';
 
 interface SessionRowProps {
   session: AuthSession;
@@ -39,21 +30,17 @@ const SessionRow = ({ session, onLogout, pending }: SessionRowProps) => {
         </p>
       </div>
       {!session.current && (
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
+        <ConfirmDialog
+          trigger={
             <Button variant="ghost" size="sm" disabled={pending} aria-label={`${session.device} 로그아웃`}>
               로그아웃
             </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogTitle>이 기기를 로그아웃할까요?</AlertDialogTitle>
-            <AlertDialogDescription>{session.device}에서 다시 쓰려면 로그인해야 해요.</AlertDialogDescription>
-            <AlertDialogFooter>
-              <AlertDialogCancel>취소</AlertDialogCancel>
-              <AlertDialogAction onClick={() => onLogout(session)}>로그아웃</AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+          }
+          title="이 기기를 로그아웃할까요?"
+          description={`${session.device}에서 다시 쓰려면 로그인해야 해요.`}
+          confirmLabel="로그아웃"
+          onConfirm={() => onLogout(session)}
+        />
       )}
     </li>
   );
@@ -71,12 +58,7 @@ const DevicesPage = () => {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex h-14 items-center gap-2">
-        <Link to="/my" aria-label="뒤로" className="-ml-2 flex size-11 items-center justify-center">
-          <ChevronLeft size={24} strokeWidth={1.7} aria-hidden />
-        </Link>
-        <h1 className="text-xl font-bold">로그인된 기기</h1>
-      </header>
+      <SubPageHeader title="로그인된 기기" backTo="/my" />
 
       {isError && <EmptyState message="기기 목록을 불러오지 못했어요." />}
       {!sessions && !isError && <p className="text-sm text-muted">불러오는 중</p>}
@@ -100,21 +82,17 @@ const DevicesPage = () => {
       )}
 
       {others > 0 && (
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
+        <ConfirmDialog
+          trigger={
             <Button variant="outline" disabled={logoutOthers.isPending}>
               다른 기기 모두 로그아웃
             </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogTitle>다른 기기 {others}대를 로그아웃할까요?</AlertDialogTitle>
-            <AlertDialogDescription>이 기기만 로그인된 채로 남아요.</AlertDialogDescription>
-            <AlertDialogFooter>
-              <AlertDialogCancel>취소</AlertDialogCancel>
-              <AlertDialogAction onClick={() => logoutOthers.mutate()}>모두 로그아웃</AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+          }
+          title={`다른 기기 ${others}대를 로그아웃할까요?`}
+          description="이 기기만 로그인된 채로 남아요."
+          confirmLabel="모두 로그아웃"
+          onConfirm={() => logoutOthers.mutate()}
+        />
       )}
       <p className="text-xs text-muted">휴대폰을 잃어버렸다면 그 기기를 로그아웃하세요. 다음 요청부터 바로 막혀요.</p>
     </div>

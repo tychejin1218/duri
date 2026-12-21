@@ -1,10 +1,9 @@
 import { format, isToday } from 'date-fns';
 import EventDot from '@/features/event/components/EventDot';
 import type { CalendarEvent } from '@/features/event/types/event';
-import { dayKey, dayTones, isInMonth, monthGrid } from '@/features/event/utils/calendar';
+import { dayTones, isInMonth, monthGrid } from '@/features/event/utils/calendar';
 import { cn } from '@/shared/lib/utils';
-
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+import { WEEKDAYS, dayKey } from '@/shared/utils/date';
 
 interface MonthGridProps {
   month: Date;
